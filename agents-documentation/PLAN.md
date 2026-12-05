@@ -27,6 +27,12 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped
 - [ ] **M4: Automated test suite**: missing today, so CRITICAL. Bats unit tests
   with stubs, `shellcheck`, RPM install/upgrade/remove test, and a real-ZFS
   integration test in a throwaway VM. Plan section 4.
+- [ ] **M5: First development cycle (probably on `development`)**: fix
+  snapshot pruning, which never works today: the target lists `SZPOOL/SZVOL`
+  locally, counts snapshots on the parent dataset, and compares counts as
+  strings, so backup targets keep every snapshot and are probably filling up.
+  Check free space on live targets as part of this. Asked for by the human
+  2026-12-04. Details: KNOWLEDGE.md and plan section 2.
 
 ## Plan variants
 
