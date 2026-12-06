@@ -12,7 +12,7 @@ README and KNOWLEDGE.md. Fixes were made in the same cycle (D2).
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped
 
-- [~] **M1: Understand the project**: read every file, record architecture,
+- [x] **M1: Understand the project** (done 2026-12-06; remaining questions for the human are in STATUS.md): read every file, record architecture,
   behaviour and open questions. First pass done 2026-12-04 (KNOWLEDGE.md); open
   questions in STATUS.md await the human. Plan:
   [plans/ozo-znap-and-zhip-onboarding-plan-1.md](plans/ozo-znap-and-zhip-onboarding-plan-1.md), section 1.
@@ -20,13 +20,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped
   script (shellcheck, rpmlint, error handling, restore path, scheduling,
   logging), grouped must fix / should fix / consider; PaulBlart reviews the
   SSH trust model. Plan section 2.
-- [ ] **M3: Comments and documentation pass with Commela**: comments and README
+- [x] **M3: Comments and documentation pass with Commela** (done 2026-12-06: README, SECURITY.md, house-style comments, Acknowledgements; Lawra's licence review [REVIEW-2026-12-06-LICENCE.md](REVIEW-2026-12-06-LICENCE.md)): comments and README
   reviewed in the house style, restore procedure documented, README credits
   added. Plan section 3.
-- [~] **M4: Automated test suite** (2026-12-06: 47 Bats unit tests incl. shellcheck and the build script, 5 real-ZFS integration tests with restore, RPM install/upgrade/remove done by hand on EL10; left: Contesta audit, EL9 package test, automating the package test): missing today, so CRITICAL. Bats unit tests
+- [x] **M4: Automated test suite** (done 2026-12-06: Contesta's final run, Green and sound, [REVIEW-2026-12-06-TESTS.md](REVIEW-2026-12-06-TESTS.md)) (2026-12-06: 47 Bats unit tests incl. shellcheck and the build script, 5 real-ZFS integration tests with restore, RPM install/upgrade/remove done by hand on EL10; left: Contesta audit, EL9 package test, automating the package test): missing today, so CRITICAL. Bats unit tests
   with stubs, `shellcheck`, RPM install/upgrade/remove test, and a real-ZFS
   integration test in a throwaway VM. Plan section 4.
-- [~] **M5: First development cycle (on `development`)** (2026-12-06: all confirmed must and should fixes plus PaulBlart's this-cycle items done as 1.0.1, uncommitted for the consultant; left: Commela docs pass (M3), Contesta audit, release): fix
+- [x] **M5: First development cycle (on `development`)** (2026-12-06: all confirmed must and should fixes plus PaulBlart's this-cycle items done as 1.0.1, uncommitted for the consultant; left: Commela docs pass (M3), Contesta audit, release): fix
   snapshot pruning, which never works today: the target lists `SZPOOL/SZVOL`
   locally, counts snapshots on the parent dataset, and compares counts as
   strings, so backup targets keep every snapshot and are probably filling up.
