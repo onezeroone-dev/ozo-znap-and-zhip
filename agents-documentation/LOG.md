@@ -2,6 +2,16 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-06 (pre-audit pass, after Commela's docs rewrite)
+
+Agents: Linny (for the consultant).
+
+- Pre-audit pass. Integration suite run with the source's key line set to `restrict,from="172.16.1.3"`: 6/6, so the README's advice doesn't break `zfs send`/snapshot/destroy (restrict refuses a PTY and forwarding; checked). Lab key restored afterwards.
+- New integration test: "no snapshot in common" fails the run, then the README's `zfs rename` repair ships a fresh `@origin` and the chain carries on; the renamed copy keeps its history.
+- CHANGELOG 1.0.1: sentence that the upgrade doesn't edit sources' `authorized_keys` (Lawra's item), after the pruning warning.
+- `ozo-rpmbuild.sh` switches unified across the four repos: `OZO_RPMBUILD_NOSIGN=1` skips signing (only the value `1`), `_topdir` always passed (default `/srv/rpmbuild`, same as the build hosts' `~/.rpmmacros`), `SOURCES`/`SPECS` created if missing, RPM path from `%{dist}`. znap's script didn't create `SOURCES`/`SPECS` (found by a scratch-tree build); fixed, and the unit setup no longer pre-creates them. 2 new unit tests.
+- Tests: unit 49/49 on Alma 10 and Debian 13; integration 6/6 (restricted and normal key); unsigned EL10 build; install 1.0.0, upgrade to 1.0.1 (job file and edited cron kept), remove, fresh install `rpm -V` clean on the Alma VM.
+
 ## 2026-12-06 (after Lawra's licence review)
 
 Agents: Linny (for the consultant).

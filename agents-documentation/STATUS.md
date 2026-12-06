@@ -1,5 +1,7 @@
 # Status: resume here
 
+**Update 2026-12-06 (Linny, pre-audit pass, after Commela's docs commit):** uncommitted changes on `development` for the consultant to commit; see the top LOG.md entry. `ozo-rpmbuild.sh` test switches are now the same in all four OZO Systems Automation repos (`OZO_RPMBUILD_TOPDIR`, `OZO_RPMBUILD_NOSIGN=1`; see KNOWLEDGE.md). Next: Contesta's official audit and run.
+
 Last updated: 2026-12-06 (Linny, development cycle for 1.0.1)
 
 Version **1.0.1** is written and tested on `development`, **not yet
@@ -51,7 +53,7 @@ operator settings. If the human counts them as settings, it's 1.1.0.
 - Zvols only, or ZFS filesystems too?
 - Prune only this script's own snapshots (as implemented)?
 - Received datasets read-only and never auto-mounted by default: acceptable?
-- Change the syslog tag (spaces break `journalctl -t`)?
+- Change the syslog tag (spaces break `journalctl -t`; `journalctl -g` works, verified 2026-12-06)?
 - **OZO Linux Lab:** `ozo-lab-alma10` (target, ZFS 2.2.12) and
   `ozo-lab-debian13` (source, ZFS 2.3.9). Details:
   `~/Git/Orchestrator/claude/labs/ozo-linux-lab.md`.

@@ -6,6 +6,7 @@
 # Copyright  : Copyright (C) 2023-2026 Andy Lievertz
 # License    : GNU General Public License, version 2 only (GPL-2.0-only). This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License version 2 as published by the Free Software Foundation. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the LICENSE file or https://www.gnu.org/licenses/old-licenses/gpl-2.0.html for details.
 # SPDX-License-Identifier: GPL-2.0-only
+# Environment: for test builds only, and unset on the build hosts: OZO_RPMBUILD_TOPDIR, the rpmbuild tree to use instead of /srv/rpmbuild (always passed to rpmbuild as %_topdir, so the build uses the tree this script filled); OZO_RPMBUILD_NOSIGN=1 skips "rpm --addsign" (unsigned test build).
 set -euo pipefail
 
 # Set variables
@@ -13,7 +14,7 @@ NAME="ozo-znap-and-zhip"
 VERSION="1.0.1"
 ARCH="noarch"
 PKRELE="1"
-# Set the rpmbuild tree; the environment override is for testing
+# Set the rpmbuild tree; the environment override is for test builds
 TOPDIR="${OZO_RPMBUILD_TOPDIR:-/srv/rpmbuild}"
 SOURCESDIR="${TOPDIR}/SOURCES"
 SPECSDIR="${TOPDIR}/SPECS"
@@ -62,7 +63,8 @@ mkdir -- "${WORKDIR}/${NAME}-${VERSION}"
 # Copy in file assets
 cp -- "${FILES[@]}" "${WORKDIR}/${NAME}-${VERSION}/"
 
-# Create a gzipped tarball in SOURCES, replacing any old one
+# Create a gzipped tarball in SOURCES (creating SOURCES and SPECS if needed), replacing any old one
+mkdir -p -- "${SOURCESDIR}" "${SPECSDIR}"
 rm -f -- "${TARPATH}"
 tar -czvf "${TARPATH}" -C "${WORKDIR}" "${NAME}-${VERSION}"
 
@@ -70,10 +72,18 @@ tar -czvf "${TARPATH}" -C "${WORKDIR}" "${NAME}-${VERSION}"
 rm -f -- "${SPECPATH}"
 cp -- "${SPECFILE}" "${SPECPATH}"
 
-# Lint the spec, build the source and binary RPMs, and sign the binary RPM; any failure stops the script with a non-zero exit status
+# Lint the spec and build the source and binary RPMs; any failure stops the script with a non-zero exit status
 rpmlint "${SPECPATH}"
 rpmbuild --define "_topdir ${TOPDIR}" -bs "${SPECPATH}"
 rpmbuild --define "_topdir ${TOPDIR}" -bb "${SPECPATH}"
-rpm --addsign "${RPMPATH}"
+# Determine if this is a test build that skips signing
+if [[ "${OZO_RPMBUILD_NOSIGN:-0}" == "1" ]]
+then
+    # Test build; report and do not sign
+    echo "OZO_RPMBUILD_NOSIGN=1: not signing ${RPMPATH}"
+else
+    # Not a test build; sign the RPM
+    rpm --addsign "${RPMPATH}"
+fi
 # Report success
-echo "Built and signed ${RPMPATH}."
+echo "Built ${RPMPATH}."

@@ -122,3 +122,51 @@ load integration_helper
     run "${SCRIPT}"
     assert_success
 }
+
+@test "no snapshot in common: renaming the target's copy starts a new chain (README)" {
+    write_config
+    run "${SCRIPT}"
+    assert_success
+    local OLDSUM NEWSUM
+    OLDSUM="$(write_source_data 0 4)"
+    sleep 1
+    run "${SCRIPT}"
+    assert_success
+    # Break the chain: the source loses every snapshot the target has
+    on_source "zfs list -H -t snapshot -o name -d 1 ${SRCPOOL}/vol | xargs -r -n 1 zfs destroy"
+    NEWSUM="$(write_source_data 8 4)"
+    sleep 1
+    run "${SCRIPT}"
+    assert_failure 1
+    run journalctl -p err --since "-2 min" --no-pager -o cat
+    assert_output --partial "have no snapshot in common"
+    # The README's repair: rename the target's copy, and the next run ships a new full @origin
+    zfs rename "${TGTPOOL}/${SRCHOST}/vol" "${TGTPOOL}/${SRCHOST}/vol-oldchain"
+    sleep 1
+    run "${SCRIPT}"
+    assert_success
+    run managed_snapshots "${TGTPOOL}/${SRCHOST}/vol"
+    assert_success
+    assert_line --index 0 "${TGTPOOL}/${SRCHOST}/vol@origin"
+    [[ "${#lines[@]}" -eq 2 ]]
+    local NEWEST="${lines[1]}"
+    # The new chain holds the source's current data
+    zfs clone "${NEWEST}" "${TGTPOOL}/restore-new"
+    udevadm settle
+    run sha256sum "/dev/zvol/${TGTPOOL}/restore-new"
+    assert_output --partial "${NEWSUM}"
+    zfs destroy "${TGTPOOL}/restore-new"
+    # The renamed copy keeps its history and is left alone
+    run managed_snapshots "${TGTPOOL}/${SRCHOST}/vol-oldchain"
+    assert_success
+    [[ "${#lines[@]}" -eq 3 ]]
+    zfs clone "${lines[2]}" "${TGTPOOL}/restore-old"
+    udevadm settle
+    run sha256sum "/dev/zvol/${TGTPOOL}/restore-old"
+    assert_output --partial "${OLDSUM}"
+    zfs destroy "${TGTPOOL}/restore-old"
+    # And the chain carries on incrementally
+    sleep 1
+    run "${SCRIPT}"
+    assert_success
+}

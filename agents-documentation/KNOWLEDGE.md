@@ -9,6 +9,8 @@ All of the "Pitfalls and fixes" below were confirmed and fixed in 1.0.1 on
 
 ## Environment and commands
 
+- Shared Linux pitfalls (journald tags with spaces, libvirt after install, SSH `restrict` and host keys): `~/Git/Orchestrator/claude/knowledge/linux-pitfalls.md`.
+
 - **Tests (2026-12-06).** Unit tests, no ZFS or network, any user:
   `bats tests/unit` (needs `bats`, `bats-support`, `bats-assert`,
   `shellcheck`; includes shellcheck as a test and the `ozo-rpmbuild.sh` tests).
@@ -19,7 +21,9 @@ All of the "Pitfalls and fixes" below were confirmed and fixed in 1.0.1 on
   `ssh ozo-lab-alma10 'cd /root/work/ozo-znap-and-zhip && bats tests/unit && OZO_ZZ_INTEGRATION=1 bats tests/integration'`
   (source defaults to `ozo-lab-debian13`; pools `ozotest-zz-isrc`/`-itgt`,
   created and destroyed per test). WSL Debian has no bats or shellcheck.
-  **Verified** 2026-12-06: 47/47 unit (Alma and Debian), 5/5 integration.
+  **Verified** 2026-12-06: 49/49 unit (Alma and Debian), 6/6 integration
+  (also 6/6 with the source's key line set to `restrict,from="172.16.1.3"`,
+  as the README advises).
 - **Test seams** (environment, defaults unchanged): `OZO_ZNAP_AND_ZHIP_CONFDIR`
   (default `/etc/ozo-znap-and-zhip.conf.d`), `OZO_ZNAP_AND_ZHIP_LOCKFILE`
   (default `/run/ozo-znap-and-zhip.lock`), `OZO_RPMBUILD_TOPDIR` (default
@@ -33,19 +37,27 @@ All of the "Pitfalls and fixes" below were confirmed and fixed in 1.0.1 on
   arguments for a remote shell (so injection tests are real). Failure
   injection: glob patterns in `$TGT/fail`, `$SRC/fail`, `$SRC/sshfail`. Never
   write `! grep` in a bats test (it can't fail); use `refute_grep`.
-- **Lab RPM build without signing:** put a wrapper `rpm` first on PATH that
-  exits 0 for `--addsign` and execs `/usr/bin/rpm` otherwise, and set
-  `OZO_RPMBUILD_TOPDIR` to a scratch tree; `ozo-rpmbuild.sh` is unchanged.
-  **Verified** 2026-12-06 on EL10.
+- **Test builds of the RPM** (the `ozo-rpmbuild.sh` switches are the same in
+  ozo-znap-and-zhip, ozo-rdiff-backup, ozo-mariadb-backup and
+  ozo-virt-install since 2026-12-06):
+  `OZO_RPMBUILD_TOPDIR=<scratch dir> OZO_RPMBUILD_NOSIGN=1 bash ozo-rpmbuild.sh`
+  builds unsigned in a scratch tree. The script always passes
+  `--define "_topdir <tree>"` (default `/srv/rpmbuild`, which is also what the
+  build hosts' `~/.rpmmacros` sets, from `ozo-rpmbuild/.rpmmacros`), creates
+  `SOURCES` and `SPECS` if missing, finds its files next to itself, and names
+  the RPM it signs with `rpm -E %{?dist}`. Only the exact value `1` skips
+  signing. With neither variable set (the build hosts) it lints, builds the
+  SRPM and RPM, and signs, as before. **Verified** 2026-12-06: stub unit tests
+  (`tests/unit/*rpmbuild.bats`) on both lab VMs, and unsigned builds of all
+  four on `ozo-lab-alma10` (EL10). Signing on the real build hosts: not run.
 - Target platform: AlmaLinux, RHEL and Rocky Linux 9 and 10, installed from the
   One Zero One repository (`dnf -y install ozo-znap-and-zhip`). Debian packaging
   is "PENDING". **Verified**: README.
-- Build: `ozo-rpmbuild.sh` runs on an EL build host with an `/srv/rpmbuild`
-  tree, `rpmlint`, `rpmbuild` and a signing key, from the repo root. It has no
-  shebang and uses `[[ ]]`, so it must be run with `bash ozo-rpmbuild.sh`.
-  `OSRELE` is hard-coded to `10`, so on an EL9 host the `rpm --addsign` path
-  (`...el10.noarch.rpm`) would not match the built file. **Verified** (lines
-  5 and 15); the EL9 effect is **Inferred**.
+- Build: `bash ozo-rpmbuild.sh` on an EL build host with an `/srv/rpmbuild`
+  tree, `rpmlint`, `rpmbuild` and a signing key, from the repo root or an
+  extracted release tarball. Since 1.0.1 it reads the EL release and dist tag
+  from `rpm -E` (1.0.0 hard-coded `OSRELE=10`) and stops at the first failure.
+  **Verified** by the unit tests and lab builds; not run on the real hosts.
 - The spec is duplicated, identically, in `~/Git/Orchestrator/ozo-rpmbuild/SPECS/`.
   Keep both in step. **Verified**: `diff` on 2026-12-04.
 - Workstation tooling: `shellcheck`, `bats`, `rpmlint`, `rpmbuild` and Docker

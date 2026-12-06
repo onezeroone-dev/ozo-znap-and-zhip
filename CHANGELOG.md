@@ -19,7 +19,10 @@
 source host use its snapshot stream to mount files over system directories on
 the backup target, and 1.0.0's target pruning could destroy snapshots of an
 unrelated local dataset. Everyone running 1.0.0 should upgrade, after following
-the upgrade warning above.
+the upgrade warning above. The upgrade doesn't change the `authorized_keys`
+files on your sources, so on an existing install edit each source's
+`/root/.ssh/authorized_keys` by hand to start the target's key line with
+`restrict,from="<target address>"` (see "Set up SSH" in the README).
 
 Fixes:
 

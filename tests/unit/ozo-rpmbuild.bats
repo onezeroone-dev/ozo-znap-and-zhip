@@ -12,7 +12,8 @@ setup() {
     export STUB_LOG="${T}/calls.log"
     export OZO_RPMBUILD_TOPDIR="${T}/rpmbuild"
     export TMPDIR="${T}/tmp"
-    mkdir -p "${OZO_RPMBUILD_TOPDIR}/SOURCES" "${OZO_RPMBUILD_TOPDIR}/SPECS" "${TMPDIR}"
+    # An empty build tree: the script creates SOURCES and SPECS itself
+    mkdir -p "${OZO_RPMBUILD_TOPDIR}" "${TMPDIR}"
     : > "${STUB_LOG}"
     export PATH="${BATS_TEST_DIRNAME}/build-stubs:${PATH}"
     # An extracted release tarball: the repo's files, and no .git
@@ -56,6 +57,21 @@ setup() {
     run bash ozo-rpmbuild.sh
     assert_success
     grep -qF "rpmbuild --define _topdir ${OZO_RPMBUILD_TOPDIR} -bb ${OZO_RPMBUILD_TOPDIR}/SPECS/ozo-znap-and-zhip.spec" "${STUB_LOG}"
+}
+
+@test "OZO_RPMBUILD_NOSIGN=1 builds but doesn't sign" {
+    OZO_RPMBUILD_NOSIGN=1 run bash ozo-rpmbuild.sh
+    assert_success
+    assert_output --partial "OZO_RPMBUILD_NOSIGN=1: not signing"
+    [[ -f "${OZO_RPMBUILD_TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-1.0.1-1.el9.noarch.rpm" ]]
+    run grep -c -- '--addsign' "${STUB_LOG}"
+    assert_output "0"
+}
+
+@test "any other OZO_RPMBUILD_NOSIGN value still signs" {
+    OZO_RPMBUILD_NOSIGN=0 run bash ozo-rpmbuild.sh
+    assert_success
+    grep -qF "rpm --addsign ${OZO_RPMBUILD_TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-1.0.1-1.el9.noarch.rpm" "${STUB_LOG}"
 }
 
 @test "a spec that fails rpmlint stops the build with a non-zero exit" {
