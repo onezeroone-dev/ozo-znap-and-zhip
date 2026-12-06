@@ -13,7 +13,7 @@ NAME="ozo-znap-and-zhip"
 VERSION="1.0.1"
 ARCH="noarch"
 PKRELE="1"
-# The rpmbuild tree; the environment override is for testing
+# Set the rpmbuild tree; the environment override is for testing
 TOPDIR="${OZO_RPMBUILD_TOPDIR:-/srv/rpmbuild}"
 SOURCESDIR="${TOPDIR}/SOURCES"
 SPECSDIR="${TOPDIR}/SPECS"
@@ -21,28 +21,33 @@ RPMSPATH="${TOPDIR}/RPMS"
 SPECFILE="${NAME}.spec"
 SPECPATH="${SPECSDIR}/${SPECFILE}"
 TARPATH="${SOURCESDIR}/${NAME}-${VERSION}.tar.gz"
-# The files that go into the source tarball
+# Set the files that go into the source tarball
 FILES=("${NAME}" "${NAME}-host.conf.example" "${NAME}.sh" "LICENSE" "README.md" "CHANGELOG.md")
 
 # Work from the directory that holds this script and the files above
 cd "$(dirname -- "${0}")"
 
-# Determine the Enterprise Linux release and the dist tag of this build host at run time
+# Find the Enterprise Linux release and the dist tag of this build host at run time
 OSRELE="$(rpm -E '%{?rhel}')"
 DIST="$(rpm -E '%{?dist}')"
+# Determine if this is not an Enterprise Linux build host
 if [[ -z "${OSRELE}" ]]
 then
+    # Not an Enterprise Linux build host; report and exit
     echo "This is not an Enterprise Linux build host (rpm -E %{rhel} is empty)." >&2
     exit 1
 fi
+# Set the path of the binary RPM and report what is being built
 RPMPATH="${RPMSPATH}/${ARCH}/${NAME}-${VERSION}-${PKRELE}${DIST}.${ARCH}.rpm"
 echo "Building ${NAME} ${VERSION}-${PKRELE} for EL${OSRELE} in ${TOPDIR}."
 
-# Check that every file is present
+# Iterate over the files to check that every one is present
 for FILE in "${FILES[@]}" "${SPECFILE}"
 do
+    # Determine if the file is missing
     if [[ ! -f "${FILE}" ]]
     then
+        # File is missing; report and exit
         echo "Missing ${FILE}; run this script from the root of the source tree." >&2
         exit 1
     fi
@@ -51,6 +56,7 @@ done
 # Create a private temporary directory, removed on exit
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf -- "${WORKDIR}"' EXIT
+# Create the directory that becomes the top of the tarball
 mkdir -- "${WORKDIR}/${NAME}-${VERSION}"
 
 # Copy in file assets
@@ -69,4 +75,5 @@ rpmlint "${SPECPATH}"
 rpmbuild --define "_topdir ${TOPDIR}" -bs "${SPECPATH}"
 rpmbuild --define "_topdir ${TOPDIR}" -bb "${SPECPATH}"
 rpm --addsign "${RPMPATH}"
+# Report success
 echo "Built and signed ${RPMPATH}."
