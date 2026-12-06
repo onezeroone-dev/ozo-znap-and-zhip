@@ -14,6 +14,13 @@
 > on the target and `zfs list -t snapshot -o name,creation <pool>/<zvol>` on
 > each source.
 
+**Security fixes:** this release fixes security weaknesses found in a review of
+1.0.0 (see "Security hardening" below). The most serious let a compromised
+source host use its snapshot stream to mount files over system directories on
+the backup target, and 1.0.0's target pruning could destroy snapshots of an
+unrelated local dataset. Everyone running 1.0.0 should upgrade, after following
+the upgrade warning above.
+
 Fixes:
 
 - Target pruning now prunes the received zvol (`DZPOOL/SHOSTFQDN/<zvol>`). It

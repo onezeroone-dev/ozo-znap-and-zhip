@@ -4,7 +4,8 @@
 # Description: Packs the source tarball, lints the spec, and builds and signs the ozo-znap-and-zhip RPM on an Enterprise Linux build host. Run it from the root of the source tree, which may be a git checkout or an extracted release tarball: bash ozo-rpmbuild.sh
 # Author     : Andy Lievertz <alievertz@onezeroone.dev>
 # Copyright  : Copyright (C) 2023-2026 Andy Lievertz
-# License    : GNU General Public License, version 2 only (GPL-2.0-only); see the LICENSE file.
+# License    : GNU General Public License, version 2 only (GPL-2.0-only). This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License version 2 as published by the Free Software Foundation. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the LICENSE file or https://www.gnu.org/licenses/old-licenses/gpl-2.0.html for details.
+# SPDX-License-Identifier: GPL-2.0-only
 set -euo pipefail
 
 # Set variables
