@@ -25,9 +25,9 @@ operator settings. If the human counts them as settings, it's 1.1.0.
 2. Commela: M3 docs pass (README SSH section, Restore and Monitoring sections,
    retention in time, comments, `## Acknowledgements`, `SECURITY.md`); see
    "For Commela" in the cycle report and the review's deferred items.
-3. Lawra: `LICENSE` has the FSF's old postal address (rpmlint
-   `incorrect-fsf-address`); check wording of the security-fix CHANGELOG lines
-   (PaulBlart C-2).
+3. Done 2026-12-06: Lawra replaced `LICENSE` with the FSF's current GPLv2
+   text (EL10 rebuild: no `incorrect-fsf-address`) and reviewed the
+   security-fix wording; the spec `%changelog` now has `Security:` lines.
 4. Contesta: audit and run the suite (the code is now mature): `bats
    tests/unit` and `OZO_ZZ_INTEGRATION=1 bats tests/integration` on the lab.
 5. The human: answer the review's open questions (zvols only or filesystems

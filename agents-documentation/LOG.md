@@ -2,6 +2,14 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-06 (after Lawra's licence review)
+
+Agents: Linny (for the consultant).
+
+- Rebuilt the RPM on `ozo-lab-alma10` (EL10, rpmlint 2.8.0, unsigned) with Lawra's current GPLv2 LICENSE: `incorrect-fsf-address` is gone.
+- Spec `%changelog` 1.0.1: `Security:` lines for the zfs receive hardening and config-file checks. Spec Version unchanged.
+- Tests after the licence and header changes: unit 47/47 on Alma 10 and Debian 13; RPM install, `rpm -V`, remove on the Alma VM (no scripted package test).
+
 ## 2026-12-06 (development cycle for 1.0.1)
 
 Agents: Linny (briefed by the consultant).

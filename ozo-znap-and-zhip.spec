@@ -49,7 +49,10 @@ install -D -m 0700 %{name}.sh %{buildroot}%{_sbindir}/%{name}.sh
 - Fix snapshot retention on the source and the target (see CHANGELOG.md:
   the first run after upgrading prunes the backlog)
 - Report failures in the exit status and the system log
-- Harden zfs receive, validate and check configuration files, add a run lock
+- Security: zfs receive no longer mounts received datasets, ignores the
+  source's mountpoint, canmount and share properties, and sets readonly=on
+- Security: refuse configuration files not owned by root or writable by others
+- Validate configuration files, add a run lock
 - Declare dependencies, own the configuration directory, ship the licence
 
 * Mon Mar 06 2023 One Zero One RPM Manager <repositories@onezeroone.dev> - 1.0.0-1
