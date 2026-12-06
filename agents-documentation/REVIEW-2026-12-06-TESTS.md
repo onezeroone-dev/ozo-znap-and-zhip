@@ -108,3 +108,54 @@ Linny's claims hold for the headline bugs.
 In full: `ozo-znap-and-zhip.sh`, `ozo-rpmbuild.sh`, every file under `tests/`,
 README "Testing", KNOWLEDGE.md, REVIEW-2026-12-06-CODE.md. Not read: the
 security and licence reviews. Not checked: signing on the real build hosts.
+
+## Final run (Contesta, 2026-12-06)
+
+Branch `development` at `3fa803b`, working tree clean. Re-audit of Linny's
+fixes (commit `189f497`; recorded in LOG.md, not in a section here).
+
+**Verdict: Green and sound.** Every suite passed on both lab VMs and in the
+clean container, with no skips; findings 1-8 are fixed, and the ZZ-3 and
+sort-order tests now fail on the bugs they name.
+
+| Suite | Command | Host | Exit | Result |
+|---|---|---|---|---|
+| Unit | `bats tests/unit` (root) | `ozo-lab-alma10` | 0 | 71/71, 0 skip |
+| Unit | `bats tests/unit` (root) | `ozo-lab-debian13` | 0 | 71/71, 0 skip |
+| Unit, clean machine | `bats tests/unit` as non-root in `debian:13` (bats, helpers, shellcheck, bzip2 only; no zfs, ssh) | podman on Alma | 0 | 71/71, 0 skip |
+| Integration | `OZO_ZZ_INTEGRATION=1 bats tests/integration` (source Debian) | Alma | 0 | 6/6, 47 s |
+| Integration, reversed | `OZO_ZZ_INTEGRATION=1 OZO_ZZ_SOURCE_HOST=ozo-lab-alma10 bats tests/integration` | Debian | 0 | 6/6, 55 s |
+| Integration, opted in as `nobody` | `OZO_ZZ_INTEGRATION=1 bats tests/integration` | Alma | 1 | 6 not ok, 0 skip (as intended) |
+| Package | `OZO_ZZ_PACKAGE_TEST=1 bash tests/package/install-upgrade-remove.sh /var/tmp/ozotest-zz-v1.0.0` (tree from `git -c core.autocrlf=false archive v1.0.0`) | Alma | 0 | 33/33 PASS, 1.0.0 → 1.0.1, package left removed |
+
+Mutation checks (scratch copies on Alma, via `OZO_SCRIPT_UNDER_TEST`):
+
+- ZZ-3, 1.0.0 shape (target pruning lists and prunes `${SZPOOL}/${SZVOL}`):
+  the ZZ-3 test fails at `assert_output "6"` (actual 3: the local
+  snapshots were destroyed). Right reason. Finding 1 fixed.
+- `-s createtxg` → `-S createtxg`: 14 unit tests fail, including the new
+  "retention and the incremental base follow createtxg order". Finding 2 fixed.
+- Send-side status ignored (`PIPESTATUSES[0]` check removed): only
+  "a send that fails after the receive succeeded" fails. `failafter` works.
+- Directory check removed: both new conf-dir tests fail. Owner check removed:
+  the file-owner test and the dir-owner test fail (the split `stat`
+  variables work; the file test no longer passes on the dir check).
+- Local `zfs` check removed: "no local zfs" fails (`path_without` hides the
+  real zfs on the VM).
+
+Remaining (none blocks):
+
+1. **Note** `tests/package/install-upgrade-remove.sh:134` "no pool or
+   dataset was touched": `ozotest-zz-nopool` never exists, and the script
+   never creates pools, so this check can't fail. The SSH-failure check
+   before it is the real guard. Rename or drop. Linny.
+2. **Note** `tests/package/install-upgrade-remove.sh:97`: rpmlint is
+   printed, not judged (5 errors today, all deliberate modes or spelling of
+   "zfs"). ozo-virt-install's package test allows exactly the expected
+   errors; consider the same. Linny.
+3. **Note:** this file had no "Fixes" section from Linny; the fixes are
+   only in LOG.md and the commit. Fine as a record, just inconsistent with
+   the other three repos.
+
+Lab left as found: no `ozotest-*` pools, files or loop devices; package
+removed, no `/etc/cron.d` leftovers; pulled `debian:13` image removed.
