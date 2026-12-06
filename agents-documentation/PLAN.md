@@ -6,8 +6,7 @@ OZO Znap and Zhip is understood, reviewed and documented by the team; its
 known bugs are written down with fixes proposed; and it has an automated test
 suite (Bats and `shellcheck` with ZFS and SSH stubbed, plus a separate real-ZFS
 send, receive and restore test in a throwaway VM) whose command is in the
-README and KNOWLEDGE.md. Fixes themselves follow in a later plan once the human
-has seen the review.
+README and KNOWLEDGE.md. Fixes were made in the same cycle (D2).
 
 ## Milestones
 
@@ -17,17 +16,17 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped
   behaviour and open questions. First pass done 2026-12-04 (KNOWLEDGE.md); open
   questions in STATUS.md await the human. Plan:
   [plans/ozo-znap-and-zhip-onboarding-plan-1.md](plans/ozo-znap-and-zhip-onboarding-plan-1.md), section 1.
-- [ ] **M2: Initial code review**: Linny reviews script, spec, cron and build
+- [x] **M2: Initial code review** (done 2026-12-06: [REVIEW-2026-12-06-CODE.md](REVIEW-2026-12-06-CODE.md) by Linny, [REVIEW-2026-12-06-SECURITY.md](REVIEW-2026-12-06-SECURITY.md) by PaulBlart): Linny reviews script, spec, cron and build
   script (shellcheck, rpmlint, error handling, restore path, scheduling,
   logging), grouped must fix / should fix / consider; PaulBlart reviews the
   SSH trust model. Plan section 2.
 - [ ] **M3: Comments and documentation pass with Commela**: comments and README
   reviewed in the house style, restore procedure documented, README credits
   added. Plan section 3.
-- [ ] **M4: Automated test suite**: missing today, so CRITICAL. Bats unit tests
+- [~] **M4: Automated test suite** (2026-12-06: 47 Bats unit tests incl. shellcheck and the build script, 5 real-ZFS integration tests with restore, RPM install/upgrade/remove done by hand on EL10; left: Contesta audit, EL9 package test, automating the package test): missing today, so CRITICAL. Bats unit tests
   with stubs, `shellcheck`, RPM install/upgrade/remove test, and a real-ZFS
   integration test in a throwaway VM. Plan section 4.
-- [ ] **M5: First development cycle (probably on `development`)**: fix
+- [~] **M5: First development cycle (on `development`)** (2026-12-06: all confirmed must and should fixes plus PaulBlart's this-cycle items done as 1.0.1, uncommitted for the consultant; left: Commela docs pass (M3), Contesta audit, release): fix
   snapshot pruning, which never works today: the target lists `SZPOOL/SZVOL`
   locally, counts snapshots on the parent dataset, and compares counts as
   strings, so backup targets keep every snapshot and are probably filling up.

@@ -1,63 +1,71 @@
+#!/bin/bash
+# Script Name: ozo-rpmbuild.sh
+# Version    : 1.0.1
+# Description: Packs the source tarball, lints the spec, and builds and signs the ozo-znap-and-zhip RPM on an Enterprise Linux build host. Run it from the root of the source tree, which may be a git checkout or an extracted release tarball: bash ozo-rpmbuild.sh
+# Author     : Andy Lievertz <alievertz@onezeroone.dev>
+# Copyright  : Copyright (C) 2023-2026 Andy Lievertz
+# License    : GNU General Public License, version 2 only (GPL-2.0-only); see the LICENSE file.
+set -euo pipefail
+
 # Set variables
 NAME="ozo-znap-and-zhip"
-VERSION="1.0.0"
+VERSION="1.0.1"
 ARCH="noarch"
-OSRELE="10"
 PKRELE="1"
-VARTMP="/var/tmp"
-TMPDIR="$VARTMP/$NAME-$VERSION"
-SOURCESDIR="/srv/rpmbuild/SOURCES"
-SPECSDIR="/srv/rpmbuild/SPECS"
-SPECFILE="$NAME.spec"
-SPECPATH="$SPECSDIR/$SPECFILE"
-TARPATH="$SOURCESDIR/$NAME-$VERSION.tar.gz"
-RPMSPATH="/srv/rpmbuild/RPMS"
-RPMPATH="$RPMSPATH/$ARCH/$NAME-$VERSION-$PKRELE.el$OSRELE.$ARCH.rpm"
+# The rpmbuild tree; the environment override is for testing
+TOPDIR="${OZO_RPMBUILD_TOPDIR:-/srv/rpmbuild}"
+SOURCESDIR="${TOPDIR}/SOURCES"
+SPECSDIR="${TOPDIR}/SPECS"
+RPMSPATH="${TOPDIR}/RPMS"
+SPECFILE="${NAME}.spec"
+SPECPATH="${SPECSDIR}/${SPECFILE}"
+TARPATH="${SOURCESDIR}/${NAME}-${VERSION}.tar.gz"
+# The files that go into the source tarball
+FILES=("${NAME}" "${NAME}-host.conf.example" "${NAME}.sh" "LICENSE" "README.md" "CHANGELOG.md")
 
-# Create a temporary directory
-mkdir -p $TMPDIR
+# Work from the directory that holds this script and the files above
+cd "$(dirname -- "${0}")"
+
+# Determine the Enterprise Linux release and the dist tag of this build host at run time
+OSRELE="$(rpm -E '%{?rhel}')"
+DIST="$(rpm -E '%{?dist}')"
+if [[ -z "${OSRELE}" ]]
+then
+    echo "This is not an Enterprise Linux build host (rpm -E %{rhel} is empty)." >&2
+    exit 1
+fi
+RPMPATH="${RPMSPATH}/${ARCH}/${NAME}-${VERSION}-${PKRELE}${DIST}.${ARCH}.rpm"
+echo "Building ${NAME} ${VERSION}-${PKRELE} for EL${OSRELE} in ${TOPDIR}."
+
+# Check that every file is present
+for FILE in "${FILES[@]}" "${SPECFILE}"
+do
+    if [[ ! -f "${FILE}" ]]
+    then
+        echo "Missing ${FILE}; run this script from the root of the source tree." >&2
+        exit 1
+    fi
+done
+
+# Create a private temporary directory, removed on exit
+WORKDIR="$(mktemp -d)"
+trap 'rm -rf -- "${WORKDIR}"' EXIT
+mkdir -- "${WORKDIR}/${NAME}-${VERSION}"
 
 # Copy in file assets
-cp ozo-znap-and-zhip $TMPDIR
-cp ozo-znap-and-zhip-host.conf.example $TMPDIR
-cp ozo-znap-and-zhip.sh $TMPDIR
+cp -- "${FILES[@]}" "${WORKDIR}/${NAME}-${VERSION}/"
 
-# If the tarball exists
-if [[ -f $TARPATH ]]
-then
-    # remove it
-    rm -f $TARPATH
-fi
+# Create a gzipped tarball in SOURCES, replacing any old one
+rm -f -- "${TARPATH}"
+tar -czvf "${TARPATH}" -C "${WORKDIR}" "${NAME}-${VERSION}"
 
-# Create a gzipped tarball in SOURCES
-tar cfvz $TARPATH -C $VARTMP "$NAME-$VERSION"
+# Copy the spec file to SPECS, replacing any old one
+rm -f -- "${SPECPATH}"
+cp -- "${SPECFILE}" "${SPECPATH}"
 
-# Remove the temporary directory
-rm -rf $TMPDIR
-
-# If the spec file exists
-if [[ -f "$SPECPATH/" ]]
-then
-    # remove it
-    rm -f $SPECPATH
-fi
-
-# Copy the spec file to SPECS
-cp $SPECFILE $SPECSDIR
-
-# Determine if spec passes linting test
-cd ~
-if rpmlint $SPECPATH
-then
-   # Determine if the source RPM builds
-   if rpmbuild -bs $SPECPATH
-   then
-        # Determine if the RPM builds
-        if rpmbuild -bb $SPECPATH
-        then
-            # Sign the RPM
-            rpm --addsign $RPMPATH
-        fi
-   fi
-fi
-cd -
+# Lint the spec, build the source and binary RPMs, and sign the binary RPM; any failure stops the script with a non-zero exit status
+rpmlint "${SPECPATH}"
+rpmbuild --define "_topdir ${TOPDIR}" -bs "${SPECPATH}"
+rpmbuild --define "_topdir ${TOPDIR}" -bb "${SPECPATH}"
+rpm --addsign "${RPMPATH}"
+echo "Built and signed ${RPMPATH}."

@@ -1,0 +1,16 @@
+#!/bin/bash
+# Fake rpmbuild for the build-script tests: records the call and, for -bb,
+# creates an empty binary RPM where rpmbuild would put it.
+printf 'rpmbuild %s\n' "$*" >> "${STUB_LOG:?}"
+TOPDIR="" MODE=""
+while [[ $# -gt 1 ]]; do
+    case "$1" in
+    --define) [[ "$2" == "_topdir "* ]] && TOPDIR="${2#_topdir }"; shift 2 ;;
+    -bs|-bb) MODE="$1"; shift ;;
+    *) shift ;;
+    esac
+done
+if [[ "${MODE}" == "-bb" ]]; then
+    mkdir -p "${TOPDIR:?}/RPMS/noarch"
+    : > "${TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-1.0.1-1.el${FAKE_RHEL-9}.noarch.rpm"
+fi

@@ -1,0 +1,154 @@
+#!/bin/bash
+# Fake zfs for the unit tests. Keeps datasets and snapshots in plain files
+# under ZFS_FAKE_STATE (one directory per simulated host), records every call
+# in STUB_LOG, and fails any call whose arguments match a glob pattern listed
+# in "$ZFS_FAKE_STATE/fail". Streams are one text line, not real ZFS streams.
+set -u
+STATE="${ZFS_FAKE_STATE:?ZFS_FAKE_STATE is not set}"
+HOSTLABEL="$(basename "${STATE}")"
+touch "${STATE}/datasets" "${STATE}/snapshots"
+printf 'zfs[%s] %s\n' "${HOSTLABEL}" "$*" >> "${STUB_LOG:?STUB_LOG is not set}"
+
+if [[ -f "${STATE}/fail" ]]; then
+    while IFS= read -r PATTERN; do
+        # shellcheck disable=SC2053
+        if [[ -n "${PATTERN}" && "$*" == ${PATTERN} ]]; then
+            echo "fake zfs: injected failure for: $*" >&2
+            exit 1
+        fi
+    done < "${STATE}/fail"
+fi
+
+next_number() {
+    local N
+    N="$(cat "${ZFS_FAKE_COUNTER:?}" 2> /dev/null || echo 1000)"
+    N=$((N + 1))
+    echo "${N}" > "${ZFS_FAKE_COUNTER}"
+    echo "${N}"
+}
+dataset_exists() { awk -F'\t' -v n="$1" '$1 == n { f = 1 } END { exit !f }' "${STATE}/datasets"; }
+snapshot_exists() { awk -F'\t' -v n="$1" '$1 == n { f = 1 } END { exit !f }' "${STATE}/snapshots"; }
+snapshots_of() { awk -F'\t' -v p="$1@" 'index($1, p) == 1' "${STATE}/snapshots"; }
+die() { echo "fake zfs: $*" >&2; exit 1; }
+
+COMMAND="${1:-}"
+shift || true
+case "${COMMAND}" in
+list)
+    TYPE="" FIELDS="name"
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+        -H|-r|-p) shift ;;
+        -t) TYPE="$2"; shift 2 ;;
+        -o) FIELDS="$2"; shift 2 ;;
+        -s|-S|-d) shift 2 ;;
+        *) break ;;
+        esac
+    done
+    NAME="${1:?}"
+    if [[ "${NAME}" == *@* ]]; then
+        snapshot_exists "${NAME}" || die "cannot open '${NAME}': dataset does not exist"
+        echo "${NAME}"
+        exit 0
+    fi
+    dataset_exists "${NAME}" || die "cannot open '${NAME}': dataset does not exist"
+    if [[ "${TYPE}" == "snapshot" ]]; then
+        snapshots_of "${NAME}" | while IFS=$'\t' read -r SNAP GUID TXG; do
+            OUT=""
+            IFS=, read -r -a FS <<< "${FIELDS}"
+            for F in "${FS[@]}"; do
+                case "${F}" in
+                name) V="${SNAP}" ;; guid) V="${GUID}" ;; createtxg) V="${TXG}" ;; *) V="-" ;;
+                esac
+                OUT="${OUT:+${OUT}$'\t'}${V}"
+            done
+            printf '%s\n' "${OUT}"
+        done
+    else
+        echo "${NAME}"
+    fi
+    ;;
+create)
+    KIND="filesystem" PROPS=""
+    while [[ $# -gt 1 ]]; do
+        case "$1" in
+        -s|-p) shift ;;
+        -o) PROPS="${PROPS:+${PROPS},}$2"; shift 2 ;;
+        -V) KIND="volume"; shift 2 ;;
+        *) die "unexpected create option $1" ;;
+        esac
+    done
+    NAME="${1:?}"
+    dataset_exists "${NAME}" && die "cannot create '${NAME}': dataset already exists"
+    dataset_exists "${NAME%/*}" || die "cannot create '${NAME}': parent does not exist"
+    printf '%s\t%s\t%s\n' "${NAME}" "${KIND}" "${PROPS}" >> "${STATE}/datasets"
+    ;;
+snapshot)
+    NAME="${1:?}"
+    dataset_exists "${NAME%@*}" || die "cannot open '${NAME%@*}': dataset does not exist"
+    snapshot_exists "${NAME}" && die "cannot create snapshot '${NAME}': dataset already exists"
+    printf '%s\t%s\t%s\n' "${NAME}" "$(next_number)" "$(next_number)" >> "${STATE}/snapshots"
+    ;;
+destroy)
+    NAME="${1:?}"
+    [[ "${NAME}" == *@* ]] || die "the fake only destroys snapshots"
+    snapshot_exists "${NAME}" || die "could not find any snapshots to destroy; check snapshot names."
+    awk -F'\t' -v n="${NAME}" '$1 != n' "${STATE}/snapshots" > "${STATE}/snapshots.new"
+    mv "${STATE}/snapshots.new" "${STATE}/snapshots"
+    ;;
+send)
+    BASE=""
+    while [[ $# -gt 1 ]]; do
+        case "$1" in
+        -p) shift ;;
+        -i|-I) BASE="$2"; shift 2 ;;
+        *) die "unexpected send option $1" ;;
+        esac
+    done
+    SNAP="${1:?}"
+    snapshot_exists "${SNAP}" || die "cannot open '${SNAP}': dataset does not exist"
+    GUID="$(awk -F'\t' -v n="${SNAP}" '$1 == n { print $2 }' "${STATE}/snapshots")"
+    if [[ -n "${BASE}" ]]; then
+        snapshot_exists "${BASE}" || die "incremental source ${BASE} does not exist"
+        BGUID="$(awk -F'\t' -v n="${BASE}" '$1 == n { print $2 }' "${STATE}/snapshots")"
+        printf 'OZOFAKESTREAM\tincremental\t%s\t%s\t%s\t%s\n' "${SNAP%@*}" "${SNAP#*@}" "${GUID}" "${BGUID}"
+    else
+        printf 'OZOFAKESTREAM\tfull\t%s\t%s\t%s\t-\n' "${SNAP%@*}" "${SNAP#*@}" "${GUID}"
+    fi
+    ;;
+recv|receive)
+    E="no" V="no"
+    while [[ $# -gt 1 ]]; do
+        case "$1" in
+        -x|-o) shift 2 ;;
+        -[uFnsev]*)
+            # Single-letter flags, alone or combined (as in "-ev")
+            [[ "$1" == *e* ]] && E="yes"
+            [[ "$1" == *v* ]] && V="yes"
+            shift
+            ;;
+        *) die "unexpected recv option $1" ;;
+        esac
+    done
+    TARGET="${1:?}"
+    IFS=$'\t' read -r MAGIC KIND SDS SNAPNAME GUID BGUID || true
+    [[ "${MAGIC:-}" == "OZOFAKESTREAM" ]] || die "cannot receive: failed to read from stream"
+    DEST="${TARGET}"
+    [[ "${E}" == "yes" ]] && DEST="${TARGET}/${SDS##*/}"
+    if [[ "${KIND}" == "full" ]]; then
+        dataset_exists "${DEST}" && die "cannot receive new filesystem stream: destination '${DEST}' exists"
+        dataset_exists "${DEST%/*}" || die "cannot receive: parent of '${DEST}' does not exist"
+        printf '%s\tvolume\treceived\n' "${DEST}" >> "${STATE}/datasets"
+    else
+        dataset_exists "${DEST}" || die "cannot receive incremental stream: destination '${DEST}' does not exist"
+        LAST="$(snapshots_of "${DEST}" | tail -n 1 | cut -f 2)"
+        [[ "${LAST}" == "${BGUID}" ]] || die "cannot receive incremental stream: most recent snapshot of ${DEST} does not match incremental source"
+    fi
+    printf '%s\t%s\t%s\n' "${DEST}@${SNAPNAME}" "${GUID}" "$(next_number)" >> "${STATE}/snapshots"
+    [[ "${V}" == "yes" ]] && echo "receiving ${KIND} stream of ${SDS}@${SNAPNAME} into ${DEST}@${SNAPNAME}"
+    exit 0
+    ;;
+*)
+    die "the fake doesn't implement: ${COMMAND}"
+    ;;
+esac

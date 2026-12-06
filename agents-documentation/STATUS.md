@@ -1,51 +1,57 @@
 # Status: resume here
 
-Last handoff: 2026-12-05
+Last updated: 2026-12-06 (Linny, development cycle for 1.0.1)
 
-Onboarding. The project has been read end to end (script, spec, cron file,
-config example, build script, README) and the agent documentation and an
-onboarding plan have been written. No code or project docs have been changed.
-A first read already shows correctness bugs that matter for a backup tool:
-target-side snapshot retention looks at the wrong dataset, retention counts
-are compared as strings, and errors are swallowed so cron always sees success.
-These are listed as preliminary findings in the plan and must be confirmed in
-the M2 review. There is no automated test suite (critical under the testing
-standard).
+Version **1.0.1** is written and tested on `development`, **not yet
+committed** (the consultant commits). The M2 code review is done
+([REVIEW-2026-12-06-CODE.md](REVIEW-2026-12-06-CODE.md)); every confirmed must
+fix and should fix, and PaulBlart's this-cycle items (ZZ-1, ZZ-3 to ZZ-7, C-1,
+C-3) are fixed. Pruning now works as documented, with the D3 upgrade warning
+at the top of the CHANGELOG entry and in the README. The project has a test
+suite: 47 Bats unit tests (stubs only) pass on AlmaLinux 10 and Debian 13; 5
+real-ZFS integration tests (several cycles, retention, restore with checksum
+comparison, ZZ-1 hostile stream, upgrade from a 1.0.0 chain, recovery) pass
+between the lab VMs. 31 of the unit tests fail on the 1.0.0 code, as they
+should.
 
-## Blocker
-
-None for reading and review. Linting and testing need a Linux environment
-with `shellcheck`, `bats`, `rpmlint` and `rpmbuild`; none is installed on the
-workstation yet (see KNOWLEDGE.md). The human needs to choose where these run.
+Version reasoning: 1.0.1, a patch. Everything is a fix or hardening of
+documented behaviour; the environment overrides `OZO_ZNAP_AND_ZHIP_CONFDIR`,
+`OZO_ZNAP_AND_ZHIP_LOCKFILE` and `OZO_RPMBUILD_TOPDIR` are test seams, not
+operator settings. If the human counts them as settings, it's 1.1.0.
 
 ## Next steps
 
-1. Ask the human to review and approve
-   [plans/ozo-znap-and-zhip-onboarding-plan-1.md](plans/ozo-znap-and-zhip-onboarding-plan-1.md).
-   If they want changes, write variant 2 rather than editing variant 1 after approval.
-2. Ask the human where linting and tests should run (options in the plan,
-   section 4.3): a throwaway AlmaLinux 9/10 VM, a container, or the existing
-   WSL Debian 13 with `shellcheck` and `bats` installed. Don't install anything
-   on the workstation or WSL without their yes.
-3. Start M2 (initial code review) per plan section 2: run `shellcheck -s bash
-   ozo-znap-and-zhip.sh ozo-rpmbuild.sh` and `rpmlint ozo-znap-and-zhip.spec`,
-   then confirm or reject each preliminary finding in plan section 2.3 and write
-   the review grouped must fix / should fix / consider.
-4. Bring in PaulBlart for the root-to-root SSH trust model and the `zfs recv -p`
-   property risk (plan section 2.4) once M2's findings are written up.
+1. Consultant: review the diff, commit and push `development`.
+2. Commela: M3 docs pass (README SSH section, Restore and Monitoring sections,
+   retention in time, comments, `## Acknowledgements`, `SECURITY.md`); see
+   "For Commela" in the cycle report and the review's deferred items.
+3. Lawra: `LICENSE` has the FSF's old postal address (rpmlint
+   `incorrect-fsf-address`); check wording of the security-fix CHANGELOG lines
+   (PaulBlart C-2).
+4. Contesta: audit and run the suite (the code is now mature): `bats
+   tests/unit` and `OZO_ZZ_INTEGRATION=1 bats tests/integration` on the lab.
+5. The human: answer the review's open questions (zvols only or filesystems
+   too; prune only this script's snapshots; read-only received datasets; the
+   syslog tag), decide on ZZ-2 (delegated user and forced command), turn on
+   private vulnerability reporting.
+6. Release: copy the spec to `~/Git/Orchestrator/ozo-rpmbuild/SPECS/`, build on
+   both RPM build hosts with `ozo-rpmbuild.sh` (first run of the new script on
+   the real hosts: watch it), then `merge-release`.
 
 ## Done but unverified
 
-- Nothing executable was changed. Preliminary findings in the plan come from
-  reading the code; none has been reproduced on a ZFS system yet.
+- `ozo-rpmbuild.sh` on the real EL9 and EL10 build hosts (lab build on EL10
+  with signing stubbed, and unit tests with stubs, only).
+- RPM install, upgrade and remove on EL9 (done on EL10 only).
+- Unit tests as a non-root user (run as root in the lab; the stubs fake root
+  and file owners, so they should pass as anyone).
 
 ## Open questions
 
-- Where should lint and tests run (VM, container or WSL)?
-- Is the tool meant for zvols only (as the code's create path implies), or for
-  ZFS filesystems too (as the README overview says)?
-- Is `Europe/London` in snapshot names deliberate?
-- Are there live deployments whose target pool may already be filling because
-  target-side pruning never ran? If so, check `zfs list -t snapshot` on the
-  target before anything else.
-- **OZO Linux Lab (ready 2026-12-05):** two disposable Hyper-V VMs, `OZO Linux Lab AlmaLinux` (AlmaLinux 10, 172.16.1.3) and `OZO Linux Lab Debian` (Debian 13, 172.16.1.4), where Linny has root over SSH (`ssh ozo-lab-alma10`, `ssh ozo-lab-debian13`) to build, lint and test Linux work. Use the WSL distros for quick lint, and the lab when the work needs a real machine. Linny's access to the RPM build hosts is still pending. Details: `~/Git/Orchestrator/claude/labs/ozo-linux-lab.md`.
+- Zvols only, or ZFS filesystems too?
+- Prune only this script's own snapshots (as implemented)?
+- Received datasets read-only and never auto-mounted by default: acceptable?
+- Change the syslog tag (spaces break `journalctl -t`)?
+- **OZO Linux Lab:** `ozo-lab-alma10` (target, ZFS 2.2.12) and
+  `ozo-lab-debian13` (source, ZFS 2.3.9). Details:
+  `~/Git/Orchestrator/claude/labs/ozo-linux-lab.md`.

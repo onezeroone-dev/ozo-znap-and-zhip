@@ -2,6 +2,15 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-06 (development cycle for 1.0.1)
+
+Agents: Linny (briefed by the consultant).
+
+- M2 review written ([REVIEW-2026-12-06-CODE.md](REVIEW-2026-12-06-CODE.md)): all preliminary findings confirmed except the snapshot-order hypothesis (rejected); two new must fixes (wrong incremental base after any failed ship; no first copy for sources that already had snapshots); ZZ-1 demonstrated in the lab.
+- Fixed everything confirmed plus PaulBlart's ZZ-1, ZZ-3 to ZZ-7, C-1, C-3; spec and `ozo-rpmbuild.sh` reworked; version 1.0.1 with the D3 pruning warning in CHANGELOG and README.
+- Added the test suite: 47 unit (pass on Alma 10 and Debian 13; 31 fail on 1.0.0), 5 integration with restore (pass, Alma 2.2.12 target, Debian 2.3.9 source). RPM built by `ozo-rpmbuild.sh` in the lab (signing stubbed), rpmlinted, install/upgrade/remove tested on EL10.
+- Left uncommitted for the consultant. Next: Commela (M3), Lawra (LICENSE address), Contesta audit, the human's open questions.
+
 ## 2026-12-05 (OZO Linux Lab ready)
 
 Agents: the consultant.

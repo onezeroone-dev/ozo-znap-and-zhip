@@ -1,36 +1,56 @@
 Name:      ozo-znap-and-zhip
-Version:   1.0.0
+Version:   1.0.1
 Release:   1%{?dist}
-Summary:   automates the use of zfs send|receive
+Summary:   Pull ZFS snapshots from remote hosts with zfs send and receive over SSH
 BuildArch: noarch
 
-License:   GPL
+License:   GPL-2.0-only
+URL:       https://github.com/onezeroone-dev/ozo-znap-and-zhip
 Source0:   %{name}-%{version}.tar.gz
 
 Requires:  bash
+Requires:  coreutils
+Requires:  cronie
+Requires:  crontabs
+Requires:  openssh-clients
+Requires:  zfs
+Requires:  /usr/bin/flock
+Requires:  /usr/bin/logger
 
 %description
-This script automates the use of zfs send|receive to take and ship snapshots of ZFS file systems over SSH and performs snapshot maintenance. It also provides a means of creating ZFS filesystems on source systems and performing an origin (initial) snapshot that serves as the basis for all future incremental snapshots.
+This script automates the use of zfs send|receive to take and ship snapshots
+of ZFS file systems over SSH and performs snapshot maintenance. It also
+provides a means of creating ZFS filesystems on source systems and performing
+an origin (initial) snapshot that serves as the basis for all future
+incremental snapshots.
+
 %prep
 %setup -q
 
+%build
+# Nothing to build: the package is a shell script.
+
 %install
-rm -rf $RPM_BUILD_ROOT
-
-mkdir -p $RPM_BUILD_ROOT/etc/cron.d
-cp ozo-znap-and-zhip $RPM_BUILD_ROOT/etc/cron.d
-
-mkdir -p $RPM_BUILD_ROOT/etc/ozo-znap-and-zhip.conf.d
-cp ozo-znap-and-zhip-host.conf.example $RPM_BUILD_ROOT/etc/ozo-znap-and-zhip.conf.d
-
-mkdir -p $RPM_BUILD_ROOT/usr/sbin
-cp ozo-znap-and-zhip.sh $RPM_BUILD_ROOT/usr/sbin
+install -D -m 0644 %{name} %{buildroot}%{_sysconfdir}/cron.d/%{name}
+install -d -m 0750 %{buildroot}%{_sysconfdir}/%{name}.conf.d
+install -m 0644 %{name}-host.conf.example %{buildroot}%{_sysconfdir}/%{name}.conf.d/%{name}-host.conf.example
+install -D -m 0700 %{name}.sh %{buildroot}%{_sbindir}/%{name}.sh
 
 %files
-%attr (0644,root,root) %config(noreplace) /etc/cron.d/ozo-znap-and-zhip
-%attr (0644,root,root) /etc/ozo-znap-and-zhip.conf.d/ozo-znap-and-zhip-host.conf.example
-%attr (0700,root,root) /usr/sbin/ozo-znap-and-zhip.sh
+%license LICENSE
+%doc README.md CHANGELOG.md
+%config(noreplace) %attr(0644,root,root) %{_sysconfdir}/cron.d/%{name}
+%dir %attr(0750,root,root) %{_sysconfdir}/%{name}.conf.d
+%config(noreplace) %attr(0644,root,root) %{_sysconfdir}/%{name}.conf.d/%{name}-host.conf.example
+%attr(0700,root,root) %{_sbindir}/%{name}.sh
 
 %changelog
-* Mon Mar 6 2023 One Zero One RPM Manager <repositories@onezeroone.dev> - 1.0.0-1
+* Sun Dec 06 2026 One Zero One RPM Manager <repositories@onezeroone.dev> - 1.0.1-1
+- Fix snapshot retention on the source and the target (see CHANGELOG.md:
+  the first run after upgrading prunes the backlog)
+- Report failures in the exit status and the system log
+- Harden zfs receive, validate and check configuration files, add a run lock
+- Declare dependencies, own the configuration directory, ship the licence
+
+* Mon Mar 06 2023 One Zero One RPM Manager <repositories@onezeroone.dev> - 1.0.0-1
 - Initial release

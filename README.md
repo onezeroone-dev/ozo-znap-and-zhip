@@ -26,9 +26,12 @@ dnf -y install ozo-znap-and-zhip
 ### Debian (DEB)
 PENDING.
 
+### Upgrading to 1.0.1
+> **Warning: snapshot pruning now works, and the first run after upgrading deletes snapshots.** Version 1.0.0 never pruned the target and only sometimes pruned the source. The first 1.0.1 run destroys every snapshot this script made beyond `SHISTORY` (source) and `DHISTORY` (target), oldest first. Check those settings in every configuration file before you upgrade. See [CHANGELOG.md](CHANGELOG.md) for this and the other behaviour changes: configuration files must be owned by root and not writable by group or others, received datasets are read-only and never mounted, and the exit status is 1 when any job fails.
+
 ## Configuration
 ### Configure Znap and Zhip Jobs
-Using `/etc/ozo-znap-and-zhip.conf.d/ozo-znap-and-zhip-host.conf.example` as a template, create a configuration file for each of your source system(s).
+Using `/etc/ozo-znap-and-zhip.conf.d/ozo-znap-and-zhip-host.conf.example` as a template, create a configuration file for each of your source system(s). The file name must end in `conf`, and the file must be owned by `root` and not writable by group or others (for example `chmod 0640`), because the script runs it as code; other files are refused. If `SSHPORT` is not set, port 22 is used. `SHISTORY` and `DHISTORY` must be at least 1.
 
 |Variable|Value|Description|
 |--------|-----|-----------|
@@ -60,6 +63,19 @@ On the _target_ system (as `root`):
 * Install your `root` user SSH keys to each of the source system(s) with e.g.:
 
     `ssh-copy-id -i root@host.example.com`
+
+## Testing
+The unit tests need `bash`, `bats`, `bats-support`, `bats-assert` and `shellcheck`, and run on any Linux machine as any user, with no ZFS and no network (ZFS, SSH and the other system commands are replaced by stubs):
+
+```bash
+bats tests/unit
+```
+
+The integration tests send, receive, prune and restore with real ZFS between two disposable machines, and run only when asked. Run them as `root` on a disposable _target_ that can SSH as `root` with keys to a disposable _source_; each test creates and destroys its own file-backed pools named `ozotest-zz-i*`. Never run them against real pools.
+
+```bash
+OZO_ZZ_INTEGRATION=1 OZO_ZZ_SOURCE_HOST=<source host> bats tests/integration
+```
 
 ## Notes
 Please visit [One Zero One](https://onezeroone.dev) to learn more about my other work.

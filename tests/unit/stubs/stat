@@ -1,0 +1,11 @@
+#!/bin/bash
+# Fake stat for the unit tests: answers "stat -L -c '%u %a' -- FILE" with the
+# real mode and an owner of FAKE_FILE_OWNER (default 0, root), because the
+# tests don't run as root. Anything else goes to the real stat.
+if [[ "$1" == "-L" && "$2" == "-c" && "$3" == "%u %a" ]]; then
+    FILE="${5:?}"
+    MODE="$(/usr/bin/stat -L -c '%a' -- "${FILE}")" || exit 1
+    echo "${FAKE_FILE_OWNER:-0} ${MODE}"
+else
+    exec /usr/bin/stat "$@"
+fi

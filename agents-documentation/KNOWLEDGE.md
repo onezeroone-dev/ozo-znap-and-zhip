@@ -4,12 +4,39 @@ Labels: **Verified** (observed or tested, with evidence) · **Inferred**
 (reasoned, not tested) · **Hypothesis** (to be tested)
 
 Line numbers refer to `ozo-znap-and-zhip.sh` version 1.0.0 as read on 2026-12-04.
+All of the "Pitfalls and fixes" below were confirmed and fixed in 1.0.1 on
+2026-12-06; see [REVIEW-2026-12-06-CODE.md](REVIEW-2026-12-06-CODE.md).
 
 ## Environment and commands
 
-- **No automated test suite exists**, so there is no test command yet. This is
-  critical under the global testing standard; see M4 in [PLAN.md](PLAN.md).
-  **Verified**: repo file listing 2026-12-04 shows no tests.
+- **Tests (2026-12-06).** Unit tests, no ZFS or network, any user:
+  `bats tests/unit` (needs `bats`, `bats-support`, `bats-assert`,
+  `shellcheck`; includes shellcheck as a test and the `ozo-rpmbuild.sh` tests).
+  Integration tests, real ZFS, run only when asked, as root on a disposable
+  target that can SSH as root to a disposable source:
+  `OZO_ZZ_INTEGRATION=1 OZO_ZZ_SOURCE_HOST=<source> bats tests/integration`.
+  In the lab: sync with `claude/labs/ozo-lab-sync.sh`, then
+  `ssh ozo-lab-alma10 'cd /root/work/ozo-znap-and-zhip && bats tests/unit && OZO_ZZ_INTEGRATION=1 bats tests/integration'`
+  (source defaults to `ozo-lab-debian13`; pools `ozotest-zz-isrc`/`-itgt`,
+  created and destroyed per test). WSL Debian has no bats or shellcheck.
+  **Verified** 2026-12-06: 47/47 unit (Alma and Debian), 5/5 integration.
+- **Test seams** (environment, defaults unchanged): `OZO_ZNAP_AND_ZHIP_CONFDIR`
+  (default `/etc/ozo-znap-and-zhip.conf.d`), `OZO_ZNAP_AND_ZHIP_LOCKFILE`
+  (default `/run/ozo-znap-and-zhip.lock`), `OZO_RPMBUILD_TOPDIR` (default
+  `/srv/rpmbuild`); `OZO_SCRIPT_UNDER_TEST` / `OZO_RPMBUILD_UNDER_TEST` point
+  the unit tests at another copy (used to prove they fail on 1.0.0). The
+  script runs `ozo-main` only when executed, so tests can `source` it.
+- **Unit test design:** `tests/unit/stubs/zfs` is a small stateful fake (state
+  files per simulated host, GUIDs and createtxg, one-line "streams", recv
+  checks the incremental base like real ZFS); `stubs/ssh` runs the remote
+  command through `bash -c` against the source state, like real ssh joins
+  arguments for a remote shell (so injection tests are real). Failure
+  injection: glob patterns in `$TGT/fail`, `$SRC/fail`, `$SRC/sshfail`. Never
+  write `! grep` in a bats test (it can't fail); use `refute_grep`.
+- **Lab RPM build without signing:** put a wrapper `rpm` first on PATH that
+  exits 0 for `--addsign` and execs `/usr/bin/rpm` otherwise, and set
+  `OZO_RPMBUILD_TOPDIR` to a scratch tree; `ozo-rpmbuild.sh` is unchanged.
+  **Verified** 2026-12-06 on EL10.
 - Target platform: AlmaLinux, RHEL and Rocky Linux 9 and 10, installed from the
   One Zero One repository (`dnf -y install ozo-znap-and-zhip`). Debian packaging
   is "PENDING". **Verified**: README.
@@ -79,9 +106,43 @@ Found by reading; none reproduced yet. Each is confirmed or rejected in M2.
 - Validation creates `DZPOOL/DZFOLDER` before checking that local `zfs` exists.
   **Verified**: lines 50–86.
 - `SSNAPLAST` is taken from `zfs list -t snapshot` without `-s creation`
-  (line 230). **Hypothesis**: if the default order is by name, `@origin` could
-  sort after host-named snapshots; test, and add `-s creation` either way.
+  (line 230). Hypothesis **rejected** 2026-12-06: default order is creation
+  order. The real bug was choosing the newest snapshot rather than the newest
+  common one (fixed in 1.0.1).
 - No lock (`flock`): a slow run can overlap the next cron run. **Inferred**.
+
+### Confirmed in 1.0.1's cycle (2026-12-06)
+
+- `zfs list -t snapshot -H -o name <ds>` lists in creation order, only that
+  dataset's snapshots; the `@origin`-sorts-last hypothesis is **rejected**.
+  1.0.1 uses `-s createtxg -d 1` anyway. **Verified** (ZFS 2.3.9).
+- `zfs recv -u -e -x mountpoint -x canmount -x sharenfs -x sharesmb -o
+  readonly=on` works for full and incremental streams, zvol and filesystem,
+  on ZFS 2.2.12 and 2.3.9, including an incremental into a dataset received
+  by 1.0.0's plain `recv -ev`. For zvols, `-x` of filesystem-only properties
+  prints "does not apply to datasets of this type" and exits 0. **Verified**.
+- ZZ-1 is real: 1.0.0's `zfs recv -ev` of a `-p` filesystem stream with a
+  local `mountpoint` mounted it at that path, read-write, on the target.
+  **Verified** (ZFS 2.3.9).
+- With `recv -e` the received dataset is `DZPOOL/SHOSTFQDN/<last element of
+  SZVOL>`. **Verified**.
+- 1.0.0 used the newest source snapshot as the incremental base: one failed
+  ship, or anyone's manual snapshot, broke every later run. 1.0.1 matches GUIDs.
+  **Verified** (unit tests on 1.0.0).
+- Logger tag with spaces: journald records `SYSLOG_IDENTIFIER=logger`, so
+  `journalctl -t "OZO Znap and Zhip"` finds nothing; search the message text
+  (`journalctl -o cat | grep 'OZO Znap and Zhip'`) or by priority. **Verified**
+  EL10. Not changed (operators may grep for it).
+- `logger` and `flock` come from `util-linux-core` on EL10; the spec requires
+  them by path. `/etc/cron.d` belongs to `cronie`. EL10 `%{dist}` is `.el10`.
+  **Verified**.
+- A 1.0.0-received *filesystem* that was mounted read-write may have been
+  modified (atime), which makes the next incremental fail without `-F`; 1.0.1
+  makes received datasets read-only. Repair: `zfs rollback -r` to the newest
+  received snapshot. **Inferred** (the rollback repair is Verified in the
+  integration test).
+- A clone of a received snapshot pins it: pruning fails and the run exits 1
+  until the clone is destroyed or promoted. **Verified** (integration).
 
 ## Developed expertise
 
@@ -94,14 +155,14 @@ Found by reading; none reproduced yet. Each is confirmed or rejected in M2.
 - `zfs send -p` carries dataset properties; for a filesystem dataset, received
   properties such as `mountpoint` apply on the target unless received with
   `-u` and overridden (`-x`/`-o`). A compromised source could use this
-  against the target. **Hypothesis**: test in the M4 VM, and for PaulBlart.
+  against the target. **Verified** 2026-12-06 (ZZ-1; see above); fixed in 1.0.1.
 
 ## Hypotheses to test
 
-- `zfs list -t snapshot -H -o name <dataset>` lists only that dataset's
-  snapshots in creation order. **Hypothesis**: check in the throwaway ZFS VM.
+- ~~`zfs list -t snapshot -H -o name <dataset>` lists only that dataset's
+  snapshots in creation order.~~ **Verified** 2026-12-06 (see above).
 - Under cronie, `${USER}` is set to `root`, which would hide the line-271 bug
-  when `SUSER=root`. **Hypothesis**: check `env` from a cron job on EL9.
+  when `SUSER=root`. **Hypothesis**, now moot: 1.0.1 always uses `SUSER`.
 
 ## How `ozo-rpmbuild.sh` is used (the human, 2026-12-06)
 

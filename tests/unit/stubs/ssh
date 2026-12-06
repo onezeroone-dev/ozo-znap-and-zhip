@@ -1,0 +1,29 @@
+#!/bin/bash
+# Fake ssh for the unit tests. Records the call in STUB_LOG, then runs the
+# remote command locally against the source host's fake ZFS state
+# (SSH_FAKE_SOURCE_STATE). Exits 255, like a connection failure, when the
+# remote command matches a glob pattern in "$SSH_FAKE_SOURCE_STATE/sshfail".
+set -u
+printf 'ssh %s\n' "$*" >> "${STUB_LOG:?STUB_LOG is not set}"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+    --) shift; break ;;
+    -p|-o|-i|-l|-F|-J) shift 2 ;;
+    -*) shift ;;
+    *) break ;;
+    esac
+done
+DESTINATION="${1:?no destination}"
+shift
+STATE="${SSH_FAKE_SOURCE_STATE:?SSH_FAKE_SOURCE_STATE is not set}"
+if [[ -f "${STATE}/sshfail" ]]; then
+    while IFS= read -r PATTERN; do
+        # shellcheck disable=SC2053
+        if [[ -n "${PATTERN}" && ( "${PATTERN}" == "*" || "$*" == ${PATTERN} ) ]]; then
+            echo "ssh: connect to host ${DESTINATION#*@}: Connection refused" >&2
+            exit 255
+        fi
+    done < "${STATE}/sshfail"
+fi
+# Like the real ssh, join the arguments and let a shell parse them
+ZFS_FAKE_STATE="${STATE}" exec bash -c "$*"

@@ -39,4 +39,5 @@ anyone new. Commela builds the credits in the repo's root README from this
 list, so keep it accurate and don't remove past contributors.
 
 - Claude (consultant): onboarding setup and coordination
-- Linny: Senior Server Engineer; onboarding plan
+- Linny: Senior Server Engineer; onboarding plan, M2 code review, test suite and the 1.0.1 fixes
+- PaulBlart: security review (2026-12-06)

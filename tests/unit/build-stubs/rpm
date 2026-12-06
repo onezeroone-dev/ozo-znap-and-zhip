@@ -1,0 +1,20 @@
+#!/bin/bash
+# Fake rpm for the build-script tests: answers -E for %{?rhel} and %{?dist}
+# from FAKE_RHEL (default 9), and records --addsign without signing anything.
+printf 'rpm %s\n' "$*" >> "${STUB_LOG:?}"
+case "$1" in
+-E)
+    case "$2" in
+    '%{?rhel}') echo "${FAKE_RHEL-9}" ;;
+    '%{?dist}') if [[ -n "${FAKE_RHEL-9}" ]]; then echo ".el${FAKE_RHEL-9}"; else echo ""; fi ;;
+    *) echo "fake rpm: unknown macro $2" >&2; exit 1 ;;
+    esac
+    ;;
+--addsign)
+    [[ -f "$2" ]] || { echo "fake rpm: $2: No such file" >&2; exit 1; }
+    ;;
+*)
+    echo "fake rpm: unexpected $*" >&2
+    exit 1
+    ;;
+esac
