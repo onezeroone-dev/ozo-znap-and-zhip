@@ -87,10 +87,31 @@ restrict,from="192.0.2.10" ssh-ed25519 AAAA... root@target.example.com
 
 `restrict` turns off port forwarding, agent forwarding and the terminal for this key, and `from=` accepts the key only from the target, so a copy of the key is of less use to anyone who steals it. If the source allows `root` to log in with a password, `ssh-copy-id root@host.example.com` (run on the target) installs the key too; add the options to the line it writes afterwards.
 
-On the target, connect once by hand so that SSH records the source's host key; the script connects in batch mode and can't answer the question itself. Before you answer `yes`, check that the fingerprint SSH shows matches the one the source prints with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+The script connects in batch mode and can't accept an unknown host key itself, so record each source's host key on the target first. Fetch the key without logging in, and show its fingerprint. Use the same host name as `SHOSTFQDN` in the job's configuration file, and the source's SSH port (`SSHPORT`) after `-p`:
 
 ```bash
-ssh -p 22 root@host.example.com true
+KEYFILE="$(mktemp)"
+ssh-keyscan -p 22 -t ed25519 host.example.com > "${KEYFILE}"
+ssh-keygen -lf "${KEYFILE}"
+```
+
+On the _source_, show the fingerprint of its own host key:
+
+```bash
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+Compare the two `SHA256:` fingerprints. If they don't match, don't add the key; find out why first, because a mismatch can mean that something is intercepting the connection. If they match, add the key to `root`'s known hosts on the target:
+
+```bash
+cat "${KEYFILE}" >> /root/.ssh/known_hosts
+rm -f "${KEYFILE}"
+```
+
+Then check, from the target, that the script's batch-mode connection works. This prints nothing and exits with status 0 when the key and the host key both work:
+
+```bash
+ssh -o BatchMode=yes -p 22 root@host.example.com true
 ```
 
 The key still gives `root` on the target a `root` login on every source, so protect the target and its key accordingly.
@@ -194,16 +215,24 @@ The integration tests send, receive, prune and restore with real ZFS between two
 OZO_ZZ_INTEGRATION=1 OZO_ZZ_SOURCE_HOST=<source host> bats tests/integration
 ```
 
+With the variable set, a missing prerequisite (such as not running as `root`, or a test pool name already taken) fails the tests instead of skipping them, so a run that tested nothing can't pass.
+
+The package test builds this tree's RPM and the 1.0.0 RPM, installs 1.0.0, upgrades it, removes it and installs it fresh, checking that operators' changes are kept. It installs a real package, so run it as `root` only on a disposable Enterprise Linux machine with ZFS installed. It also needs an extracted copy of the `v1.0.0` tag on that machine. From a git clone, this copies one to `/var/tmp` on the test machine over SSH. On Windows, keep `core.autocrlf=false` as shown, or Git gives the files CRLF line endings, which `rpmbuild` and `bash` reject:
+
+```bash
+git -c core.autocrlf=false archive --prefix=ozotest-zz-v1.0.0/ v1.0.0 | ssh root@test-host.example.com 'tar -C /var/tmp -xf -'
+```
+
+Then, on the test machine, from the root of this tree:
+
+```bash
+OZO_ZZ_PACKAGE_TEST=1 bash tests/package/install-upgrade-remove.sh /var/tmp/ozotest-zz-v1.0.0
+```
+
 To build an unsigned test RPM in a scratch tree on an Enterprise Linux machine, without touching `/srv/rpmbuild` or needing the signing key, set two variables that the build hosts leave unset:
 
 ```bash
 OZO_RPMBUILD_TOPDIR=/var/tmp/rpmbuild-test OZO_RPMBUILD_NOSIGN=1 bash ozo-rpmbuild.sh
-```
-
-The package test builds this tree's RPM and the 1.0.0 RPM, installs 1.0.0, upgrades it, removes it and installs it fresh, checking that operators' changes are kept. It installs a real package, so run it as `root` only on a disposable Enterprise Linux machine with ZFS installed, from an extracted copy of the `v1.0.0` tag (`git -c core.autocrlf=false archive --prefix=ozotest-zz-v1.0.0/ v1.0.0`):
-
-```bash
-OZO_ZZ_PACKAGE_TEST=1 bash tests/package/install-upgrade-remove.sh /var/tmp/ozotest-zz-v1.0.0
 ```
 
 ## Notes
