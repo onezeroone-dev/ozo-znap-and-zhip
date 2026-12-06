@@ -200,6 +200,12 @@ To build an unsigned test RPM in a scratch tree on an Enterprise Linux machine, 
 OZO_RPMBUILD_TOPDIR=/var/tmp/rpmbuild-test OZO_RPMBUILD_NOSIGN=1 bash ozo-rpmbuild.sh
 ```
 
+The package test builds this tree's RPM and the 1.0.0 RPM, installs 1.0.0, upgrades it, removes it and installs it fresh, checking that operators' changes are kept. It installs a real package, so run it as `root` only on a disposable Enterprise Linux machine with ZFS installed, from an extracted copy of the `v1.0.0` tag (`git -c core.autocrlf=false archive --prefix=ozotest-zz-v1.0.0/ v1.0.0`):
+
+```bash
+OZO_ZZ_PACKAGE_TEST=1 bash tests/package/install-upgrade-remove.sh /var/tmp/ozotest-zz-v1.0.0
+```
+
 ## Notes
 * [Change log](CHANGELOG.md)
 * [Security policy](SECURITY.md): how to report a security problem.

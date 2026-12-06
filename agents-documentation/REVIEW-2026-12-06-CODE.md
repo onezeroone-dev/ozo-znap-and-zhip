@@ -21,7 +21,8 @@ and failed there (see "Evidence" at the end).
   unchanged for the build host).
 - RPM install 1.0.0, upgrade to 1.0.1 (with a modified cron file and an
   operator config), remove, fresh install, remove: on `ozo-lab-alma10`, then
-  cleaned up.
+  cleaned up. Done by hand in this review; scripted since the test audit as
+  `tests/package/install-upgrade-remove.sh` (33 checks, see Evidence).
 - Real ZFS experiments between `ozo-lab-debian13` (ZFS 2.3.9) and
   `ozo-lab-alma10` (ZFS 2.2.12), both directions, on throwaway
   `ozotest-zz-*` pools (destroyed afterwards).
@@ -117,8 +118,11 @@ and failed there (see "Evidence" at the end).
    by `zfs clone` and by `zfs send` back to the source, and compare SHA-256 with
    the source data at snapshot time. **Deferred to Commela (M3):** a README
    Restore section (see "For Commela").
-9. **No automated tests.** **Fixed:** `tests/unit` (47 tests, stubs only) and
-   `tests/integration` (5 tests, real ZFS), commands in README and KNOWLEDGE.md.
+9. **No automated tests.** **Fixed:** `tests/unit` (71 tests, stubs only),
+   `tests/integration` (6 tests, real ZFS) and `tests/package` (RPM install,
+   upgrade from 1.0.0, remove; 33 checks), commands in README and
+   KNOWLEDGE.md. (Counts as of 2026-12-06, after Contesta's test audit; this
+   review first had 47 unit and 5 integration tests.)
 
 ## Should fix
 
@@ -238,15 +242,24 @@ and failed there (see "Evidence" at the end).
 
 ## Evidence
 
-- Unit suite: 47/47 pass on `ozo-lab-alma10` and `ozo-lab-debian13`
-  (`bats tests/unit`, exit 0).
-- Same suite against the 1.0.0 script (only change: `CONFDIR` overridable by
-  the environment so the tests can reach it) and the 1.0.0 `ozo-rpmbuild.sh`:
-  31 of the 38 script and shellcheck tests fail; the 7 that pass are the 4
-  backwards-compatibility tests (zvol creation, `@origin` then host-named
-  Europe/London snapshots, an incremental chain, carrying on from an existing
-  chain), "target retention never touches a local dataset" (1.0.0 never
-  pruned the target at all), "the lock is released" and the stubs' shellcheck.
-- Integration suite: 5/5 pass on `ozo-lab-alma10` (target, ZFS 2.2.12) pulling
+Counts updated 2026-12-06 after Contesta's test audit
+([REVIEW-2026-12-06-TESTS.md](REVIEW-2026-12-06-TESTS.md)); the review's own
+first run was 47 unit and 5 integration tests.
+
+- Unit suite: 71/71 pass on `ozo-lab-alma10` and `ozo-lab-debian13`
+  (`bats tests/unit`, exit 0): 57 script tests, 11 `ozo-rpmbuild.sh` tests,
+  3 shellcheck tests.
+- The 57 script tests against the 1.0.0 script (only change: `CONFDIR`
+  overridable by the environment so the tests can reach it): 50 fail; the 7
+  that pass are the 4 backwards-compatibility tests (zvol creation, `@origin`
+  then host-named Europe/London snapshots, an incremental chain, carrying on
+  from an existing chain), "a history with a leading zero is read as
+  decimal", "valid settings in the documented forms are accepted" and "the
+  lock is released".
+- Integration suite: 6/6 pass on `ozo-lab-alma10` (target, ZFS 2.2.12) pulling
   from `ozo-lab-debian13` (source, ZFS 2.3.9):
   `OZO_ZZ_INTEGRATION=1 bats tests/integration`, exit 0.
+- Package test: 33/33 checks pass on `ozo-lab-alma10` (EL10):
+  `OZO_ZZ_PACKAGE_TEST=1 bash tests/package/install-upgrade-remove.sh <v1.0.0 tree>`,
+  exit 0 (1.0.0 built from tag `v1.0.0`, upgraded to 1.0.1, removed, fresh
+  install, `rpm -V`, removed).

@@ -41,7 +41,7 @@ setup() {
     export PATH="${BATS_TEST_DIRNAME}/stubs:${PATH}"
     export OZO_ZNAP_AND_ZHIP_CONFDIR="${T}/conf.d"
     export OZO_ZNAP_AND_ZHIP_LOCKFILE="${T}/lock"
-    unset FAKE_UID FAKE_FILE_OWNER
+    unset FAKE_UID FAKE_FILE_OWNER FAKE_DIR_OWNER
     mkdir -m 0755 "${OZO_ZNAP_AND_ZHIP_CONFDIR}"
     # The 1.0.0 code writes a file named "1" into its working directory
     cd "${T}/cwd" || return 1
@@ -92,9 +92,73 @@ src_snapshots() { cut -f 1 "${SRC}/snapshots"; }
 tgt_snapshots() { cut -f 1 "${TGT}/snapshots"; }
 count_lines() { grep -c . "${1}" || true; }
 
-# Fail the next matching zfs call on the target, or every ssh call
+# Fail every matching zfs call on the target or the source (fail_*_zfs: before
+# it does anything; fail_source_zfs_after: after it has done its work, as a
+# "zfs send" that writes its stream and then fails), or every matching ssh
+# call (fail_ssh). Patterns are globs matched against the arguments.
 fail_target_zfs() { printf '%s\n' "${1}" >> "${TGT}/fail"; }
-clear_failures() { rm -f "${TGT}/fail" "${SRC}/fail" "${SRC}/sshfail"; }
+fail_source_zfs() { printf '%s\n' "${1}" >> "${SRC}/fail"; }
+fail_source_zfs_after() { printf '%s\n' "${1}" >> "${SRC}/failafter"; }
+fail_ssh() { printf '%s\n' "${1}" >> "${SRC}/sshfail"; }
+clear_failures() { rm -f "${TGT}/fail" "${SRC}/fail" "${SRC}/sshfail" "${TGT}/failafter" "${SRC}/failafter"; }
+
+# Snapshot names on one side (SRC or TGT) in createtxg order, oldest first,
+# whatever the order of the lines in the state file
+snapshots_by_txg() { sort -t $'\t' -k 3,3n "${1}/snapshots" | cut -f 1; }
+
+# reverse_snapshots DIR: rewrites DIR/snapshots newest first, so the order of
+# the lines no longer matches createtxg order (as the fake's "zfs list" sees
+# them before sorting)
+reverse_snapshots() {
+    tac "${1}/snapshots" > "${1}/s"
+    mv "${1}/s" "${1}/snapshots"
+}
+
+# path_without COMMAND: prints a directory to use as the whole PATH. It holds
+# the stubs and the real commands the script and the stubs need, except
+# COMMAND, so the script's "command -v COMMAND" check fails even on a machine
+# that has it (the lab VMs have ZFS and SSH).
+path_without() {
+    local DIR="${BATS_TEST_TMPDIR}/path-without-${1}" CMD REAL
+    mkdir -p "${DIR}"
+    for CMD in "${BATS_TEST_DIRNAME}"/stubs/*; do
+        if [[ "$(basename "${CMD}")" != "${1}" ]]; then
+            ln -sf "${CMD}" "${DIR}/"
+        fi
+    done
+    for CMD in awk basename bash cat cut flock grep mkdir mv sort tail touch; do
+        if [[ "${CMD}" != "${1}" ]]; then
+            REAL="$(command -v "${CMD}")" || return 1
+            ln -sf "${REAL}" "${DIR}/${CMD}"
+        fi
+    done
+    printf '%s\n' "${DIR}"
+}
+
+# assert_refused VAR=value MESSAGE: a job with VAR=value is refused during
+# validation: exit 1, MESSAGE logged at err, and nothing run on the source
+assert_refused() {
+    : > "${STUB_LOG}"
+    : > "${LOGGER_LOG}"
+    write_config job.conf "${1}"
+    run "${SCRIPT}"
+    assert_failure 1
+    if ! grep -qF -- "local0.err|${2}" "${LOGGER_LOG}"; then
+        echo "not logged at err: ${2}" >&2
+        cat "${LOGGER_LOG}" >&2
+        return 1
+    fi
+    refute_grep '^ssh' "${STUB_LOG}"
+}
+
+# assert_logged MESSAGE: MESSAGE was logged at err
+assert_logged() {
+    if ! grep -qF -- "local0.err|${1}" "${LOGGER_LOG}"; then
+        echo "not logged at err: ${1}" >&2
+        cat "${LOGGER_LOG}" >&2
+        return 1
+    fi
+}
 
 # refute_grep PATTERN FILE: fail if the extended regular expression matches.
 # (A bare "! grep" doesn't fail a bats test, so never use one.)

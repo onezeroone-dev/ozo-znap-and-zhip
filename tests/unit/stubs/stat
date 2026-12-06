@@ -1,11 +1,17 @@
 #!/bin/bash
-# Fake stat for the unit tests: answers "stat -L -c '%u %a' -- FILE" with the
-# real mode and an owner of FAKE_FILE_OWNER (default 0, root), because the
-# tests don't run as root. Anything else goes to the real stat.
+# Fake stat for the unit tests: answers "stat -L -c '%u %a' -- PATH" with the
+# real mode and a fake owner, because the tests don't run as root. The owner
+# is FAKE_DIR_OWNER for a directory and FAKE_FILE_OWNER for anything else
+# (each defaults to 0, root), so the configuration directory and the files in
+# it can be tested separately. Anything else goes to the real stat.
 if [[ "$1" == "-L" && "$2" == "-c" && "$3" == "%u %a" ]]; then
     FILE="${5:?}"
     MODE="$(/usr/bin/stat -L -c '%a' -- "${FILE}")" || exit 1
-    echo "${FAKE_FILE_OWNER:-0} ${MODE}"
+    if [[ -d "${FILE}" ]]; then
+        echo "${FAKE_DIR_OWNER:-0} ${MODE}"
+    else
+        echo "${FAKE_FILE_OWNER:-0} ${MODE}"
+    fi
 else
     exec /usr/bin/stat "$@"
 fi

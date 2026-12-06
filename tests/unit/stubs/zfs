@@ -2,9 +2,16 @@
 # Fake zfs for the unit tests. Keeps datasets and snapshots in plain files
 # under ZFS_FAKE_STATE (one directory per simulated host), records every call
 # in STUB_LOG, and fails any call whose arguments match a glob pattern listed
-# in "$ZFS_FAKE_STATE/fail". Streams are one text line, not real ZFS streams.
+# in "$ZFS_FAKE_STATE/fail" (before doing anything) or "$ZFS_FAKE_STATE/failafter"
+# (after doing the work, as when "zfs send" writes its stream and then fails).
+# Streams are one text line, not real ZFS streams. Each snapshot line is
+# "name<TAB>guid<TAB>createtxg"; "list -s createtxg" (oldest first) and
+# "-S createtxg" (newest first) sort by createtxg like real ZFS, whatever the
+# order of the lines in the state file (1.0.0's "-s creation" sorts the same
+# way, as creation time follows createtxg); any other sort key is refused.
 set -u
 STATE="${ZFS_FAKE_STATE:?ZFS_FAKE_STATE is not set}"
+TAB=$'\t'
 HOSTLABEL="$(basename "${STATE}")"
 touch "${STATE}/datasets" "${STATE}/snapshots"
 printf 'zfs[%s] %s\n' "${HOSTLABEL}" "$*" >> "${STUB_LOG:?STUB_LOG is not set}"
@@ -18,10 +25,21 @@ if [[ -f "${STATE}/fail" ]]; then
         fi
     done < "${STATE}/fail"
 fi
+LATE_STATUS=0
+if [[ -f "${STATE}/failafter" ]]; then
+    while IFS= read -r PATTERN; do
+        # shellcheck disable=SC2053
+        if [[ -n "${PATTERN}" && "$*" == ${PATTERN} ]]; then
+            LATE_STATUS=1
+        fi
+    done < "${STATE}/failafter"
+fi
 
 next_number() {
     local N
-    N="$(cat "${ZFS_FAKE_COUNTER:?}" 2> /dev/null || echo 1000)"
+    # Start above every GUID and createtxg the tests seed (all below 1000000),
+    # so new snapshots are always the newest
+    N="$(cat "${ZFS_FAKE_COUNTER:?}" 2> /dev/null || echo 1000000)"
     N=$((N + 1))
     echo "${N}" > "${ZFS_FAKE_COUNTER}"
     echo "${N}"
@@ -35,13 +53,20 @@ COMMAND="${1:-}"
 shift || true
 case "${COMMAND}" in
 list)
-    TYPE="" FIELDS="name"
+    TYPE="" FIELDS="name" SORT=(cat)
     while [[ $# -gt 0 ]]; do
         case "$1" in
         -H|-r|-p) shift ;;
         -t) TYPE="$2"; shift 2 ;;
         -o) FIELDS="$2"; shift 2 ;;
-        -s|-S|-d) shift 2 ;;
+        -s|-S)
+            # "creation" (seconds) is treated as createtxg, which orders the same way
+            [[ "$2" == "createtxg" || "$2" == "creation" ]] || die "the fake only sorts by createtxg or creation, not $2"
+            # shellcheck disable=SC2054 # "3,3n" is a sort key, not an array separator
+            if [[ "$1" == "-s" ]]; then SORT=(sort -t "${TAB}" -k 3,3n); else SORT=(sort -t "${TAB}" -k 3,3nr); fi
+            shift 2
+            ;;
+        -d) shift 2 ;;
         *) break ;;
         esac
     done
@@ -53,7 +78,7 @@ list)
     fi
     dataset_exists "${NAME}" || die "cannot open '${NAME}': dataset does not exist"
     if [[ "${TYPE}" == "snapshot" ]]; then
-        snapshots_of "${NAME}" | while IFS=$'\t' read -r SNAP GUID TXG; do
+        snapshots_of "${NAME}" | "${SORT[@]}" | while IFS=$'\t' read -r SNAP GUID TXG; do
             OUT=""
             IFS=, read -r -a FS <<< "${FIELDS}"
             for F in "${FS[@]}"; do
@@ -141,14 +166,18 @@ recv|receive)
         printf '%s\tvolume\treceived\n' "${DEST}" >> "${STATE}/datasets"
     else
         dataset_exists "${DEST}" || die "cannot receive incremental stream: destination '${DEST}' does not exist"
-        LAST="$(snapshots_of "${DEST}" | tail -n 1 | cut -f 2)"
+        # Like real ZFS, the base must be the newest snapshot by createtxg
+        LAST="$(snapshots_of "${DEST}" | sort -t "${TAB}" -k 3,3n | tail -n 1 | cut -f 2)"
         [[ "${LAST}" == "${BGUID}" ]] || die "cannot receive incremental stream: most recent snapshot of ${DEST} does not match incremental source"
     fi
     printf '%s\t%s\t%s\n' "${DEST}@${SNAPNAME}" "${GUID}" "$(next_number)" >> "${STATE}/snapshots"
     [[ "${V}" == "yes" ]] && echo "receiving ${KIND} stream of ${SDS}@${SNAPNAME} into ${DEST}@${SNAPNAME}"
-    exit 0
     ;;
 *)
     die "the fake doesn't implement: ${COMMAND}"
     ;;
 esac
+if [[ "${LATE_STATUS}" -ne 0 ]]; then
+    echo "fake zfs: injected late failure for: ${COMMAND} $*" >&2
+fi
+exit "${LATE_STATUS}"

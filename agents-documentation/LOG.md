@@ -2,6 +2,15 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-06 (fixes for Contesta's test audit)
+
+Agents: Linny (for the consultant).
+
+- Tests only, script unchanged. ZZ-3 test made real (managed-name local snapshots; fails on the 1.0.0 listing shape; on real 1.0.0 it fails at its new "received copy pruned" check). zfs fake sorts by createtxg (`-S` mutant: 14 tests fail). `stat` stub split file/dir owner (the old "file not owned by root" test was hitting the directory check). 22 new unit tests: history values, SSHPORT bounds, SUSER/DZPOOL/property patterns, conf dir owner/mode, non-file and syntax-error configs, missing local zfs/ssh, remote zfs, zfolder/zvol/snapshot creation failures, send-side failure, list failures, lock file.
+- Integration: `journalctl --since @START`; opted in but not root now fails (exit 1, checked as `nobody`).
+- New `tests/package/install-upgrade-remove.sh`: 1.0.0 from tag → 1.0.1 → remove → fresh → remove, on the Alma VM (needs `zfs`).
+- Tests: unit 71/71 on Alma 10 and Debian 13; integration 6/6; package 33/33 on Alma. Not rerun in the clean container.
+
 ## 2026-12-06 (pre-audit pass, after Commela's docs rewrite)
 
 Agents: Linny (for the consultant).

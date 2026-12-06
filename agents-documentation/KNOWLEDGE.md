@@ -21,9 +21,24 @@ All of the "Pitfalls and fixes" below were confirmed and fixed in 1.0.1 on
   `ssh ozo-lab-alma10 'cd /root/work/ozo-znap-and-zhip && bats tests/unit && OZO_ZZ_INTEGRATION=1 bats tests/integration'`
   (source defaults to `ozo-lab-debian13`; pools `ozotest-zz-isrc`/`-itgt`,
   created and destroyed per test). WSL Debian has no bats or shellcheck.
-  **Verified** 2026-12-06: 49/49 unit (Alma and Debian), 6/6 integration
-  (also 6/6 with the source's key line set to `restrict,from="172.16.1.3"`,
-  as the README advises).
+  With `OZO_ZZ_INTEGRATION=1` set, a missing precondition (not root, a pool
+  name taken) **fails** the tests; only without it do they skip.
+  Package test (RPM lifecycle; needs root, EL and the `zfs` package, so it
+  runs on the Alma VM itself, not in a container; it refuses to start if the
+  package or any of its files is already there):
+  `git -c core.autocrlf=false archive --prefix=ozotest-zz-v1.0.0/ v1.0.0 | ssh ozo-lab-alma10 'tar -C /var/tmp -xf -'`,
+  then on the VM `cd /root/work/ozo-znap-and-zhip && OZO_ZZ_PACKAGE_TEST=1 bash tests/package/install-upgrade-remove.sh /var/tmp/ozotest-zz-v1.0.0`.
+  Without `core.autocrlf=false`, `git archive` on this workstation writes
+  CRLF files (the blobs are LF); the test refuses a CRLF tree.
+  **Verified** 2026-12-06 (after Contesta's audit): 71/71 unit (Alma and
+  Debian), 6/6 integration, package test 33/33 on Alma (EL10). Earlier:
+  49/49 unit and 6/6 integration with the source's key line set to
+  `restrict,from="172.16.1.3"`, as the README advises.
+- `/etc/cron.d/ozo-znap-and-zhip.rpmsave` (dated 2026-12-06 18:28 UTC, "#
+  operator edit") was already on `ozo-lab-alma10` before the package test
+  was scripted, left by an earlier hand test. The package test moves nothing
+  aside itself; it was moved aside for the run and put back. Remove it
+  before the next package run (`rm /etc/cron.d/ozo-znap-and-zhip.rpmsave`).
 - **Test seams** (environment, defaults unchanged): `OZO_ZNAP_AND_ZHIP_CONFDIR`
   (default `/etc/ozo-znap-and-zhip.conf.d`), `OZO_ZNAP_AND_ZHIP_LOCKFILE`
   (default `/run/ozo-znap-and-zhip.lock`), `OZO_RPMBUILD_TOPDIR` (default
@@ -35,8 +50,22 @@ All of the "Pitfalls and fixes" below were confirmed and fixed in 1.0.1 on
   checks the incremental base like real ZFS); `stubs/ssh` runs the remote
   command through `bash -c` against the source state, like real ssh joins
   arguments for a remote shell (so injection tests are real). Failure
-  injection: glob patterns in `$TGT/fail`, `$SRC/fail`, `$SRC/sshfail`. Never
-  write `! grep` in a bats test (it can't fail); use `refute_grep`.
+  injection: glob patterns in `$TGT/fail`, `$SRC/fail` (fail before doing
+  anything), `$SRC/failafter` (do the work, then exit 1: a `zfs send` that
+  writes its stream and fails) and `$SRC/sshfail`; helpers `fail_target_zfs`,
+  `fail_source_zfs`, `fail_source_zfs_after`, `fail_ssh`. The fake's
+  `zfs list` sorts by createtxg for `-s createtxg` (and 1.0.0's `-s creation`),
+  newest first for `-S`, and refuses any other key, so a sort-order
+  regression fails unit tests (since 2026-12-06; before, it ignored `-s`/`-S`
+  and only the integration suite caught it). New snapshots get GUID/createtxg
+  above 1000000, so keep seeded values below that. `recv` checks the base
+  against the newest snapshot by createtxg. The `stat` stub fakes the owner
+  separately for directories (`FAKE_DIR_OWNER`) and files
+  (`FAKE_FILE_OWNER`); before 2026-12-06 one variable covered both, so the
+  "file not owned by root" test was really refused at the directory check.
+  `path_without CMD` gives a PATH without CMD (the lab VMs have real `zfs`
+  and `ssh`). Never write `! grep` in a bats test (it can't fail); use
+  `refute_grep`.
 - **Test builds of the RPM** (the `ozo-rpmbuild.sh` switches are the same in
   ozo-znap-and-zhip, ozo-rdiff-backup, ozo-mariadb-backup and
   ozo-virt-install since 2026-12-06):

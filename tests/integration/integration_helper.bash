@@ -6,7 +6,9 @@
 # ozotest-zz-i* and destroys them afterwards. Never point this at real pools.
 #
 # Settings (environment):
-#   OZO_ZZ_INTEGRATION=1        required, or every test is skipped
+#   OZO_ZZ_INTEGRATION=1        required, or every test is skipped; once it is
+#                               set, a missing precondition (not root, a pool
+#                               name already taken) fails the test instead
 #   OZO_ZZ_SOURCE_HOST          source host name (default ozo-lab-debian13)
 #   OZO_ZZ_POOL_DIR             where the pool image files go (default /var/tmp)
 #
@@ -28,7 +30,10 @@ setup() {
     if [[ "${OZO_ZZ_INTEGRATION:-}" != "1" ]]; then
         skip "integration tests run only with OZO_ZZ_INTEGRATION=1"
     fi
-    [[ "$(id -u)" == "0" ]] || skip "integration tests must run as root"
+    # Opted in: a missing precondition fails, so a run that tested nothing never passes
+    if [[ "$(id -u)" != "0" ]]; then
+        fail "OZO_ZZ_INTEGRATION=1 is set, but the integration tests must run as root"
+    fi
     # Refuse to touch pools that already exist: they may not be ours
     if zpool list -H "${TGTPOOL}" > /dev/null 2>&1 || on_source zpool list -H "${SRCPOOL}" > /dev/null 2>&1; then
         echo "A pool named ${TGTPOOL} or ${SRCPOOL} already exists; clean up by hand first." >&2

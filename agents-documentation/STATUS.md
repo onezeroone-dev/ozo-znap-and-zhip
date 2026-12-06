@@ -1,5 +1,7 @@
 # Status: resume here
 
+**Update 2026-12-06 (Linny, fixes for Contesta's test audit, [REVIEW-2026-12-06-TESTS.md](REVIEW-2026-12-06-TESTS.md)):** uncommitted test changes on `development` for the consultant to commit; no script change. All eight findings addressed: ZZ-3 test now uses managed-name local snapshots; the zfs fake honours `-s`/`-S createtxg`; history test covers DHISTORY, `-1`, `abc`; new `tests/package/install-upgrade-remove.sh`; integration uses the run's start time and fails (not skips) when opted in but not root; 22 new unit tests for validation and error paths. Now 71 unit tests (57 script, 11 build, 3 shellcheck), 6 integration, 33 package checks, all passing in the lab. Next: Contesta reruns her official run on the new suite. Counts in the older text below are historical.
+
 **Update 2026-12-06 (Linny, pre-audit pass, after Commela's docs commit):** uncommitted changes on `development` for the consultant to commit; see the top LOG.md entry. `ozo-rpmbuild.sh` test switches are now the same in all four OZO Systems Automation repos (`OZO_RPMBUILD_TOPDIR`, `OZO_RPMBUILD_NOSIGN=1`; see KNOWLEDGE.md). Next: Contesta's official audit and run.
 
 Last updated: 2026-12-06 (Linny, development cycle for 1.0.1)

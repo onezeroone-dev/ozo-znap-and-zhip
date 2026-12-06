@@ -49,10 +49,13 @@ load integration_helper
     zfs destroy "${TGTPOOL}/restore-newest"
     sleep 1
     write_source_data 40 1 > /dev/null
+    # Only this run's messages count, not an earlier run's
+    local START
+    START="$(date +%s)"
     run "${SCRIPT}"
     assert_failure 1
     # (journald files the messages under "logger", not the tag, because the tag has spaces)
-    run journalctl -p err --since "-2 min" --no-pager -o cat
+    run journalctl -p err --since "@${START}" --no-pager -o cat
     assert_output --partial "Unable to destroy ${KEPT[0]} on the target"
     zfs destroy "${TGTPOOL}/restore-oldest"
     sleep 1
@@ -136,9 +139,11 @@ load integration_helper
     on_source "zfs list -H -t snapshot -o name -d 1 ${SRCPOOL}/vol | xargs -r -n 1 zfs destroy"
     NEWSUM="$(write_source_data 8 4)"
     sleep 1
+    local START
+    START="$(date +%s)"
     run "${SCRIPT}"
     assert_failure 1
-    run journalctl -p err --since "-2 min" --no-pager -o cat
+    run journalctl -p err --since "@${START}" --no-pager -o cat
     assert_output --partial "have no snapshot in common"
     # The README's repair: rename the target's copy, and the next run ships a new full @origin
     zfs rename "${TGTPOOL}/${SRCHOST}/vol" "${TGTPOOL}/${SRCHOST}/vol-oldchain"
