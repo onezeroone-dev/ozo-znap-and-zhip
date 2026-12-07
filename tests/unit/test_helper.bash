@@ -21,7 +21,11 @@ SCRIPT="${OZO_SCRIPT_UNDER_TEST:-${BATS_TEST_DIRNAME}/../../ozo-znap-and-zhip.sh
 # shellcheck disable=SC2034
 RECEIVED="tgtpool/src.example.com/vol"
 
-setup() {
+# A .bats file that needs more set-up defines its own setup() that calls
+# unit_setup first
+setup() { unit_setup; }
+
+unit_setup() {
     T="${BATS_TEST_TMPDIR}"
     export STUB_LOG="${T}/calls.log"
     export LOGGER_LOG="${T}/logger.log"

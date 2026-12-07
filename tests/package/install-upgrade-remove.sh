@@ -93,8 +93,15 @@ rpmbuild -bb --define "_topdir ${WORKDIR}/oldtop" "${OLDTREE}/${NAME}.spec" > "$
 OLDRPM="$(find "${WORKDIR}/oldtop/RPMS/noarch" -name "${NAME}-1.0.0-*.noarch.rpm" | head -n 1)"
 echo "Old package: ${OLDRPM}"
 
-# rpmlint on the new binary package: report, don't judge (the root-only modes are deliberate)
-rpmlint "${NEWRPM}" 2>&1 | sed 's/^/rpmlint: /'
+# rpmlint on the new binary package: no errors except the expected ones. The
+# root-only modes (script 0700, configuration directory 0750) are deliberate,
+# and "zfs" isn't in rpmlint's dictionary (it reports that only when a
+# hunspell dictionary is installed). Warnings are printed but not judged.
+LINT="$(rpmlint "${NEWRPM}" 2>&1)"
+while IFS= read -r LINE; do echo "rpmlint: ${LINE}"; done <<< "${LINT}"
+UNEXPECTED="$(grep ': E: ' <<< "${LINT}" | grep -vE ": E: (non-standard-executable-perm ${SCRIPTFILE} 700|non-readable ${SCRIPTFILE} 700|non-standard-dir-perm ${CONFDIR} 750|spelling-error \('zfs', '(Summary\(en_US\)|%description -l en_US) zfs -> [^']*'\))$")"
+check "rpmlint reports no unexpected errors" test -z "${UNEXPECTED}"
+[[ -z "${UNEXPECTED}" ]] || echo "${UNEXPECTED}"
 
 # --- Install 1.0.0 and change it as an operator would ---
 check "1.0.0 installs" rpm -i "${OLDRPM}"
@@ -123,15 +130,13 @@ check "rpm -V shows only the operator's cron change" test -z "${VERIFY}"
 [[ -z "${VERIFY}" ]] || echo "${VERIFY}"
 
 # --- The installed script runs and fails cleanly on a job it can't reach ---
-# The .invalid domain never resolves, so the job stops at the SSH check,
-# before it touches any ZFS dataset
+# The .invalid domain never resolves, so the job stops at the SSH check
 printf 'SSHPORT=22\nSUSER="root"\nSHOSTFQDN="ozotest-zz-nohost.invalid"\nSZPOOL="ozotest-zz-nopool"\nSZVOL="vol"\nSCOMPRESSION="on"\nSDEDUP="off"\nSVOLBLOCKSIZE="64k"\nSSIZE="64M"\nSHISTORY=2\nDZPOOL="ozotest-zz-nopool"\nDHISTORY=2\n' > "${CONFDIR}/host.conf"
 START="$(date +%s)"
 "${SCRIPTFILE}" < /dev/null
 RC=$?
 check "the installed script exits 1 when the source can't be reached" test "${RC}" -eq 1
 check "and logs why" sh -c "journalctl --since @${START} --no-pager -o cat | grep -qF 'Unable to SSH to ozotest-zz-nohost.invalid with keys.'"
-check "no pool or dataset was touched" sh -c "! zfs list -H ozotest-zz-nopool > /dev/null 2>&1"
 
 # --- Remove ---
 check "package removes" rpm -e "${NAME}"

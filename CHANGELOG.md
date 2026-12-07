@@ -1,6 +1,10 @@
 # OZO Znap and Zhip Change Log
 
-## 1.0.1 (2026-12-06)
+## 2.0.0 (2026-12-07)
+
+Version 2.0.0 marks a large reworking of the script and its package rather
+than a break with 1.0.0: existing configuration files keep working, subject to
+the changes described below.
 
 > **Upgrade warning: snapshot pruning now works, and the first run after
 > upgrading deletes snapshots.** In 1.0.0, pruning never ran on the target and
@@ -70,6 +74,18 @@ Security hardening (see the 2026-12-06 security review):
   (`chown root:root`, `chmod 0640`) of any such file.
 - Every setting is checked against a strict pattern before anything runs, and
   `SHISTORY` and `DHISTORY` must be at least 1.
+- **New, recommended setup (documentation only; existing setups keep
+  working):** the target can log in to each source as an unprivileged user
+  instead of `root`. Two things limit the target's key to snapshotting,
+  sending and pruning the zvols it backs up: ZFS delegation
+  (`zfs allow ... snapshot,send,destroy,mount` on the zvol), and a forced
+  command in `authorized_keys` that runs a short guard script given in the
+  README. The key can't open a shell, destroy the zvol itself or touch any
+  other dataset. In this setup you create the zvol yourself. The README lists
+  what a compromised target can still do on the source, and how
+  `snapshot_limit` and reservations limit it; see [Use an unprivileged user
+  on the source](README.md#use-an-unprivileged-user-on-the-source). The
+  script itself is unchanged; set `SUSER` to the new user.
 
 Packaging:
 
@@ -82,10 +98,11 @@ Packaging:
   first failure.
 - New automated tests: `bats tests/unit` (no ZFS or network needed) and
   `OZO_ZZ_INTEGRATION=1 bats tests/integration` (real ZFS on two disposable
-  machines).
+  machines, with the source reached as `root` and as an unprivileged user).
 
 Unchanged: configuration file format, the cron schedule, snapshot names
-(including the `Europe/London` time stamp), and creating a missing source zvol.
+(including the `Europe/London` time stamp), and creating a missing source zvol
+(when connecting as `root`).
 
 ## Earlier releases
 

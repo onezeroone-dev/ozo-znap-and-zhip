@@ -26,7 +26,12 @@ TGTPOOL="ozotest-zz-itgt"
 
 on_source() { ssh -o BatchMode=yes "root@${SRCHOST}" "$@"; }
 
-setup() {
+# A .bats file that needs more set-up defines its own setup() and teardown()
+# that call integration_setup first and integration_teardown last
+setup() { integration_setup; }
+teardown() { integration_teardown; }
+
+integration_setup() {
     if [[ "${OZO_ZZ_INTEGRATION:-}" != "1" ]]; then
         skip "integration tests run only with OZO_ZZ_INTEGRATION=1"
     fi
@@ -48,7 +53,7 @@ setup() {
     export OZO_ZNAP_AND_ZHIP_LOCKFILE="${BATS_TEST_TMPDIR}/lock"
 }
 
-teardown() {
+integration_teardown() {
     if [[ "${OZO_ZZ_INTEGRATION:-}" != "1" || "$(id -u)" != "0" ]]; then
         return 0
     fi

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Script Name: ozo-rpmbuild.sh
-# Version    : 1.0.1
+# Version    : 2.0.0
 # Description: Packs the source tarball, lints the spec, and builds and signs the ozo-znap-and-zhip RPM on an Enterprise Linux build host. Run it from the root of the source tree, which may be a git checkout or an extracted release tarball: bash ozo-rpmbuild.sh
 # Author     : Andy Lievertz <alievertz@onezeroone.dev>
 # Copyright  : Copyright (C) 2023-2026 Andy Lievertz
@@ -11,7 +11,7 @@ set -euo pipefail
 
 # Set variables
 NAME="ozo-znap-and-zhip"
-VERSION="1.0.1"
+VERSION="2.0.0"
 ARCH="noarch"
 PKRELE="1"
 # Set the rpmbuild tree; the environment override is for test builds

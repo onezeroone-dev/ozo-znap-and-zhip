@@ -16,8 +16,11 @@ setup() {
     mkdir -p "${OZO_RPMBUILD_TOPDIR}" "${TMPDIR}"
     : > "${STUB_LOG}"
     export PATH="${BATS_TEST_DIRNAME}/build-stubs:${PATH}"
+    # The version under test comes from the spec, so a version bump needs no test edits
+    VERSION="$(sed -n 's/^Version:[[:space:]]*//p' "${ROOT}/ozo-znap-and-zhip.spec")"
+    [[ -n "${VERSION}" ]] || { echo "No Version: line in the spec" >&2; return 1; }
     # An extracted release tarball: the repo's files, and no .git
-    TREE="${T}/ozo-znap-and-zhip-1.0.1"
+    TREE="${T}/ozo-znap-and-zhip-${VERSION}"
     mkdir -p "${TREE}"
     cp "${ROOT}"/{ozo-rpmbuild.sh,ozo-znap-and-zhip,ozo-znap-and-zhip.sh,ozo-znap-and-zhip.spec,ozo-znap-and-zhip-host.conf.example,LICENSE,README.md,CHANGELOG.md} "${TREE}/"
     cd "${TREE}" || return 1
@@ -27,11 +30,11 @@ setup() {
     run bash ozo-rpmbuild.sh
     assert_success
     [[ ! -d "${TREE}/.git" ]]
-    run tar -tzf "${OZO_RPMBUILD_TOPDIR}/SOURCES/ozo-znap-and-zhip-1.0.1.tar.gz"
-    assert_line "ozo-znap-and-zhip-1.0.1/ozo-znap-and-zhip.sh"
-    assert_line "ozo-znap-and-zhip-1.0.1/ozo-znap-and-zhip"
-    assert_line "ozo-znap-and-zhip-1.0.1/ozo-znap-and-zhip-host.conf.example"
-    assert_line "ozo-znap-and-zhip-1.0.1/LICENSE"
+    run tar -tzf "${OZO_RPMBUILD_TOPDIR}/SOURCES/ozo-znap-and-zhip-${VERSION}.tar.gz"
+    assert_line "ozo-znap-and-zhip-${VERSION}/ozo-znap-and-zhip.sh"
+    assert_line "ozo-znap-and-zhip-${VERSION}/ozo-znap-and-zhip"
+    assert_line "ozo-znap-and-zhip-${VERSION}/ozo-znap-and-zhip-host.conf.example"
+    assert_line "ozo-znap-and-zhip-${VERSION}/LICENSE"
     cmp "${TREE}/ozo-znap-and-zhip.spec" "${OZO_RPMBUILD_TOPDIR}/SPECS/ozo-znap-and-zhip.spec"
 }
 
@@ -44,13 +47,13 @@ setup() {
 @test "signs the RPM for the build host's release: EL9" {
     FAKE_RHEL=9 run bash ozo-rpmbuild.sh
     assert_success
-    grep -qF "rpm --addsign ${OZO_RPMBUILD_TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-1.0.1-1.el9.noarch.rpm" "${STUB_LOG}"
+    grep -qF "rpm --addsign ${OZO_RPMBUILD_TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-${VERSION}-1.el9.noarch.rpm" "${STUB_LOG}"
 }
 
 @test "signs the RPM for the build host's release: EL10" {
     FAKE_RHEL=10 run bash ozo-rpmbuild.sh
     assert_success
-    grep -qF "rpm --addsign ${OZO_RPMBUILD_TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-1.0.1-1.el10.noarch.rpm" "${STUB_LOG}"
+    grep -qF "rpm --addsign ${OZO_RPMBUILD_TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-${VERSION}-1.el10.noarch.rpm" "${STUB_LOG}"
 }
 
 @test "builds in the rpmbuild tree it filled" {
@@ -63,7 +66,7 @@ setup() {
     OZO_RPMBUILD_NOSIGN=1 run bash ozo-rpmbuild.sh
     assert_success
     assert_output --partial "OZO_RPMBUILD_NOSIGN=1: not signing"
-    [[ -f "${OZO_RPMBUILD_TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-1.0.1-1.el9.noarch.rpm" ]]
+    [[ -f "${OZO_RPMBUILD_TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-${VERSION}-1.el9.noarch.rpm" ]]
     run grep -c -- '--addsign' "${STUB_LOG}"
     assert_output "0"
 }
@@ -71,7 +74,7 @@ setup() {
 @test "any other OZO_RPMBUILD_NOSIGN value still signs" {
     OZO_RPMBUILD_NOSIGN=0 run bash ozo-rpmbuild.sh
     assert_success
-    grep -qF "rpm --addsign ${OZO_RPMBUILD_TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-1.0.1-1.el9.noarch.rpm" "${STUB_LOG}"
+    grep -qF "rpm --addsign ${OZO_RPMBUILD_TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-${VERSION}-1.el9.noarch.rpm" "${STUB_LOG}"
 }
 
 @test "a spec that fails rpmlint stops the build with a non-zero exit" {

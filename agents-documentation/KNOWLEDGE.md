@@ -4,7 +4,7 @@ Labels: **Verified** (observed or tested, with evidence) · **Inferred**
 (reasoned, not tested) · **Hypothesis** (to be tested)
 
 Line numbers refer to `ozo-znap-and-zhip.sh` version 1.0.0 as read on 2026-12-04.
-All of the "Pitfalls and fixes" below were confirmed and fixed in 1.0.1 on
+All of the "Pitfalls and fixes" below were confirmed and fixed in 2.0.0 (then numbered 1.0.1) on
 2026-12-06; see [REVIEW-2026-12-06-CODE.md](REVIEW-2026-12-06-CODE.md).
 
 ## Environment and commands
@@ -34,6 +34,43 @@ All of the "Pitfalls and fixes" below were confirmed and fixed in 1.0.1 on
   Debian), 6/6 integration, package test 33/33 on Alma (EL10). Earlier:
   49/49 unit and 6/6 integration with the source's key line set to
   `restrict,from="172.16.1.3"`, as the README advises.
+  **Verified** 2026-12-07 (Linny, ZZ-2): 85/85 unit on Alma, Debian and as a
+  non-root user on Debian; integration 10/10 (Alma target, Debian source),
+  plus the 4 `delegated-source.bats` tests in reverse (Debian target, Alma
+  source with SELinux enforcing): `OZO_ZZ_INTEGRATION=1
+  OZO_ZZ_SOURCE_HOST=ozo-lab-alma10 bats tests/integration/delegated-source.bats`
+  run on `ozo-lab-debian13`; package test 33/33 (rpmlint now judged).
+  After PaulBlart's Z1-Z3 (same day): unit 87/87 on Alma and Debian (the 2
+  new refusal-logging tests fail on the earlier guard: Verified), and
+  `delegated-source.bats` 5/5 in both directions. The full integration suite
+  wasn't rerun after Z1-Z3 (only the helper-free delegated file changed).
+  `delegated-source.bats` creates the user `ozotest-zzsrc` and
+  `/usr/local/sbin/ozotest-zz-guard` on the source and removes both; it
+  needs root's public key on the target (`OZO_ZZ_TARGET_PUBKEY`, default
+  `/root/.ssh/id_ed25519.pub`; both lab VMs have one).
+- **Package test rpmlint (2026-12-07):** the check allows exactly these
+  errors on EL10 (rpmlint 2.8.0): `non-standard-executable-perm` and
+  `non-readable` for the script at 700, `non-standard-dir-perm` for conf.d
+  at 750 (all deliberate), and `spelling-error` for "zfs" in the Summary and
+  `%description` (reported only when a hunspell dictionary is installed).
+  Any other `E:` fails the test. Warning `no-manual-page-for-binary` is printed
+  only. The old "no pool or dataset was touched" check was dropped: the pool
+  never existed, so it couldn't fail (Contesta).
+- **Source guard (ZZ-2, D6).** The guard lives only in README.md, in the
+  code block after `<!-- ozo-znap-and-zhip-guard: ... -->`;
+  `tests/extract-guard.sh` prints it (strips the list indentation), and both
+  `tests/unit/source-guard.bats` and `tests/integration/delegated-source.bats`
+  use that, so edit the guard in the README only. The unit copy replaces its
+  one `PATH=/usr/sbin:/usr/bin:/sbin:/bin` line with the stubs (the test
+  checks the line occurs exactly once). The ssh stub runs
+  `SSH_FAKE_FORCED_COMMAND` with `SSH_ORIGINAL_COMMAND` set, like sshd; the
+  unit test "runs whole cycles ... through the guard" fails if the script
+  ever sends a command the guard doesn't know. **If you change any remote
+  command in the script, change the guard in the README too.**
+- Test helpers: `tests/unit/test_helper.bash` and
+  `tests/integration/integration_helper.bash` define `setup()` as
+  `unit_setup` / `integration_setup` (and `teardown()` as
+  `integration_teardown`), so a `.bats` file can add its own set-up around them.
 - `/etc/cron.d/ozo-znap-and-zhip.rpmsave` (dated 2026-12-06 18:28 UTC, "#
   operator edit") was already on `ozo-lab-alma10` before the package test
   was scripted, left by an earlier hand test. The package test moves nothing
@@ -84,7 +121,7 @@ All of the "Pitfalls and fixes" below were confirmed and fixed in 1.0.1 on
   is "PENDING". **Verified**: README.
 - Build: `bash ozo-rpmbuild.sh` on an EL build host with an `/srv/rpmbuild`
   tree, `rpmlint`, `rpmbuild` and a signing key, from the repo root or an
-  extracted release tarball. Since 1.0.1 it reads the EL release and dist tag
+  extracted release tarball. Since 2.0.0 it reads the EL release and dist tag
   from `rpm -E` (1.0.0 hard-coded `OSRELE=10`) and stops at the first failure.
   **Verified** by the unit tests and lab builds; not run on the real hosts.
 - The spec is duplicated, identically, in `~/Git/Orchestrator/ozo-rpmbuild/SPECS/`.
@@ -150,14 +187,14 @@ Found by reading; none reproduced yet. Each is confirmed or rejected in M2.
 - `SSNAPLAST` is taken from `zfs list -t snapshot` without `-s creation`
   (line 230). Hypothesis **rejected** 2026-12-06: default order is creation
   order. The real bug was choosing the newest snapshot rather than the newest
-  common one (fixed in 1.0.1).
+  common one (fixed in 2.0.0).
 - No lock (`flock`): a slow run can overlap the next cron run. **Inferred**.
 
-### Confirmed in 1.0.1's cycle (2026-12-06)
+### Confirmed in 2.0.0's cycle (2026-12-06)
 
 - `zfs list -t snapshot -H -o name <ds>` lists in creation order, only that
   dataset's snapshots; the `@origin`-sorts-last hypothesis is **rejected**.
-  1.0.1 uses `-s createtxg -d 1` anyway. **Verified** (ZFS 2.3.9).
+  2.0.0 uses `-s createtxg -d 1` anyway. **Verified** (ZFS 2.3.9).
 - `zfs recv -u -e -x mountpoint -x canmount -x sharenfs -x sharesmb -o
   readonly=on` works for full and incremental streams, zvol and filesystem,
   on ZFS 2.2.12 and 2.3.9, including an incremental into a dataset received
@@ -169,7 +206,7 @@ Found by reading; none reproduced yet. Each is confirmed or rejected in M2.
 - With `recv -e` the received dataset is `DZPOOL/SHOSTFQDN/<last element of
   SZVOL>`. **Verified**.
 - 1.0.0 used the newest source snapshot as the incremental base: one failed
-  ship, or anyone's manual snapshot, broke every later run. 1.0.1 matches GUIDs.
+  ship, or anyone's manual snapshot, broke every later run. 2.0.0 matches GUIDs.
   **Verified** (unit tests on 1.0.0).
 - 1.0.0's tag had spaces, so journald recorded `SYSLOG_IDENTIFIER=logger`
   and `journalctl -t` found nothing. **Verified** EL10. Renamed in D4; the
@@ -179,12 +216,65 @@ Found by reading; none reproduced yet. Each is confirmed or rejected in M2.
   them by path. `/etc/cron.d` belongs to `cronie`. EL10 `%{dist}` is `.el10`.
   **Verified**.
 - A 1.0.0-received *filesystem* that was mounted read-write may have been
-  modified (atime), which makes the next incremental fail without `-F`; 1.0.1
+  modified (atime), which makes the next incremental fail without `-F`; 2.0.0
   makes received datasets read-only. Repair: `zfs rollback -r` to the newest
   received snapshot. **Inferred** (the rollback repair is Verified in the
   integration test).
 - A clone of a received snapshot pins it: pruning fails and the run exits 1
   until the clone is destroyed or promoted. **Verified** (integration).
+
+## ZFS delegation for an unprivileged source user (2026-12-07)
+
+All **Verified** 2026-12-07 on ZFS 2.2.12 (AlmaLinux 10) and 2.3.9 (Debian
+13), as a local user with `runuser` and over SSH; no difference between the
+two versions was found.
+
+- `zfs allow -u U snapshot,send,destroy,mount POOL/ZVOL` is enough for
+  everything the script does: `zfs snapshot`, `zfs send -p` (full and `-i`;
+  no extra property permissions needed for `-p`), `zfs list` (needs no
+  permission), and `zfs destroy POOL/ZVOL@snap`.
+- `snapshot` works without `mount`, although zfs-allow(8) says it needs it;
+  `destroy` of a snapshot fails ("permission denied") without `mount`.
+- Delegated `destroy` also allows `zfs destroy -r POOL/ZVOL`: the zvol and all
+  its snapshots. This is why the forced-command guard is needed; the
+  integration test asserts it, so a ZFS that tightens it would be noticed.
+- Without the grant on another dataset, `snapshot`, `destroy` and `send` of it
+  are refused; `create`, `set`, `rollback`, `hold` and `allow` on the zvol are
+  refused; `zfs send -R` fails ("cannot hold: permission denied") because it
+  takes holds.
+- Snapshots made by root can be destroyed by the delegated user (pruning
+  after moving a source from root works).
+- `zfs` is `/usr/sbin/zfs` on both; a non-root user's PATH on Debian lacks
+  `/usr/sbin` (`command -v zfs` still found `/usr/bin/zfs` there), so the guard
+  sets its own PATH.
+- OpenSSH with `restrict`: `ssh -tt` to the forced-command key fails with
+  "PTY allocation request failed" and exit 255 before the command runs; no
+  command at all reaches the guard with an empty `SSH_ORIGINAL_COMMAND`
+  (refused).
+- An EL10 source with SELinux enforcing accepts the key in
+  `/home/<user>/.ssh/authorized_keys` of a `useradd --system --create-home`
+  user (the README's steps) without relabelling: the home keeps
+  `user_home_dir_t` after `chown root:root`, and `install -d` gives `.ssh`
+  and the file `ssh_home_t`.
+- **Root-owned home, `.ssh` and `authorized_keys`** (0755/0755/0644, the
+  README's steps since PaulBlart's Z3) pass sshd's `StrictModes` on both
+  VMs; the user can't append to the file or move `.ssh` (integration test).
+  `userdel -r` then leaves the root-owned home behind, so the test teardown
+  removes `/home/ozotest-zzsrc` itself.
+- **`usermod -p '*'`** is what makes the key work without PAM: with a
+  second sshd (`-o UsePAM=no -o Port=22999`, on 127.0.0.1), a `useradd`
+  default (`!`, locked) account is refused ("User ... not allowed because
+  account is locked"), and the same account with `*` logs in to the forced
+  command. With `UsePAM yes` (the default) both work. **Verified** on both VMs.
+- **`snapshot_limit` with delegation** (ZFS 2.2.12 and 2.3.9 alike): a limit
+  of N lets the delegated user make snapshots up to N in all, then fails
+  with "out of space" (misleading: the pool isn't full); root's snapshots
+  count but root isn't bound (root went to N+1); the user can't change the
+  limit (permission denied). The script needs SHISTORY + 1 at the moment
+  before it prunes, so the README advises SHISTORY + 1 plus the
+  administrator's own; the integration test runs whole cycles with
+  `snapshot_limit=3` and SHISTORY=2. The reserve-dataset advice in the README
+  (`reservation=` on an empty dataset) is standard ZFS, not tested here.
 
 ## Developed expertise
 
@@ -193,18 +283,19 @@ Found by reading; none reproduced yet. Each is confirmed or rejected in M2.
   target has a key, and its public key is in root's `authorized_keys` on every
   source, unrestricted. That makes the target a root-on-every-source credential
   holder. **Verified** (README and `SUSER="root"` default); risk assessment for
-  PaulBlart.
+  PaulBlart. Since 2026-12-07 (D6) the README recommends an unprivileged
+  source user with delegation and a forced-command guard instead.
 - `zfs send -p` carries dataset properties; for a filesystem dataset, received
   properties such as `mountpoint` apply on the target unless received with
   `-u` and overridden (`-x`/`-o`). A compromised source could use this
-  against the target. **Verified** 2026-12-06 (ZZ-1; see above); fixed in 1.0.1.
+  against the target. **Verified** 2026-12-06 (ZZ-1; see above); fixed in 2.0.0.
 
 ## Hypotheses to test
 
 - ~~`zfs list -t snapshot -H -o name <dataset>` lists only that dataset's
   snapshots in creation order.~~ **Verified** 2026-12-06 (see above).
 - Under cronie, `${USER}` is set to `root`, which would hide the line-271 bug
-  when `SUSER=root`. **Hypothesis**, now moot: 1.0.1 always uses `SUSER`.
+  when `SUSER=root`. **Hypothesis**, now moot: 2.0.0 always uses `SUSER`.
 
 ## How `ozo-rpmbuild.sh` is used (the human, 2026-12-06)
 

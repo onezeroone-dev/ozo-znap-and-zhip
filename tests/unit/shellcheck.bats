@@ -19,4 +19,6 @@ ROOT="${BATS_TEST_DIRNAME}/../.."
 @test "shellcheck passes on the test stubs, helpers and package test" {
     run shellcheck -s bash "${ROOT}"/tests/unit/stubs/* "${ROOT}"/tests/unit/build-stubs/* "${ROOT}"/tests/unit/test_helper.bash "${ROOT}"/tests/integration/*.bash "${ROOT}"/tests/package/*.sh
     assert_success
+    run shellcheck -s sh "${ROOT}"/tests/extract-guard.sh
+    assert_success
 }

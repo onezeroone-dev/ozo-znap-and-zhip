@@ -26,12 +26,14 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped
 - [x] **M4: Automated test suite** (done 2026-12-06: Contesta's final run, Green and sound, [REVIEW-2026-12-06-TESTS.md](REVIEW-2026-12-06-TESTS.md)) (2026-12-06: 47 Bats unit tests incl. shellcheck and the build script, 5 real-ZFS integration tests with restore, RPM install/upgrade/remove done by hand on EL10; left: Contesta audit, EL9 package test, automating the package test): missing today, so CRITICAL. Bats unit tests
   with stubs, `shellcheck`, RPM install/upgrade/remove test, and a real-ZFS
   integration test in a throwaway VM. Plan section 4.
-- [x] **M5: First development cycle (on `development`)** (2026-12-06: all confirmed must and should fixes plus PaulBlart's this-cycle items done as 1.0.1, uncommitted for the consultant; left: Commela docs pass (M3), Contesta audit, release): fix
+- [x] **M5: First development cycle (on `development`)** (2026-12-06: all confirmed must and should fixes plus PaulBlart's this-cycle items done as 1.0.1 (renumbered 2.0.0 on 2026-12-07, D7), uncommitted for the consultant; left: Commela docs pass (M3), Contesta audit, release): fix
   snapshot pruning, which never works today: the target lists `SZPOOL/SZVOL`
   locally, counts snapshots on the parent dataset, and compares counts as
   strings, so backup targets keep every snapshot and are probably filling up.
   Check free space on live targets as part of this. Asked for by the human
   2026-12-04. Details: KNOWLEDGE.md and plan section 2.
+- [x] **M6: The human's 2026-12-07 decisions** (done 2026-12-07: log tag D4, behaviour confirmed D5, ZZ-2 unprivileged source D6 with PaulBlart's review, renumbered 2.0.0 D7; Contesta Green and sound)
+- [ ] **M7: Release 2.0.0** (`merge-release`, then build on both RPMBuild hosts; STATUS step 1)
 
 ## Plan variants
 

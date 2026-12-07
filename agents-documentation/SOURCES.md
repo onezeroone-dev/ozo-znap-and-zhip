@@ -13,5 +13,5 @@
 | [zfs-receive(8), OpenZFS](https://openzfs.github.io/openzfs-docs/man/master/8/zfs-receive.8.html) | man page not read | Behaviour verified in the lab instead (2026-12-06, ZFS 2.2.12 and 2.3.9): `-e` appends the last element of the sent name; `-u`, `-x` and `-o` work on full and incremental receives; `-x` of a filesystem-only property on a zvol stream only warns. | Verified by experiment |
 | [zfs-list(8), OpenZFS](https://openzfs.github.io/openzfs-docs/man/master/8/zfs-list.8.html) | man page not read | Verified in the lab (ZFS 2.3.9): default order is creation order; `-t snapshot <dataset>` lists only that dataset's snapshots; `-s createtxg -d 1` works; a missing dataset exits 1. | Verified by experiment |
 | [zfs-allow(8), OpenZFS](https://openzfs.github.io/openzfs-docs/man/master/8/zfs-allow.8.html) | not yet read | For a non-root source user via delegated permissions. | To consult |
-| [REVIEW-2026-12-06-CODE.md](REVIEW-2026-12-06-CODE.md) | 2026-12-06 | M2 code review: findings, fixes and evidence for 1.0.1. | Current |
+| [REVIEW-2026-12-06-CODE.md](REVIEW-2026-12-06-CODE.md) | 2026-12-06 | M2 code review: findings, fixes and evidence for 1.0.1 (renumbered 2.0.0, D7). | Current |
 | [REVIEW-2026-12-06-SECURITY.md](REVIEW-2026-12-06-SECURITY.md) | 2026-12-06 | PaulBlart's threat model and ZZ-1 to ZZ-8, C-1 to C-3. | Current |

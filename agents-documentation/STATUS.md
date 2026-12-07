@@ -2,57 +2,55 @@
 
 Last handoff: 2026-12-07
 
-Version **1.0.1** is finished on `development`, not merged or released. The
-2026-12-06 cycle (decisions D2 and D3) did the M2 review, fixed every
-confirmed bug and PaulBlart's this-cycle security items, added the first test
-suite, and had Lawra (licence), Commela (docs, `SECURITY.md`) and Contesta
-(tests) review it. Pruning now works as documented, with the D3 upgrade
-warning first in CHANGELOG.md and the README. Reviews:
-[CODE](REVIEW-2026-12-06-CODE.md), [SECURITY](REVIEW-2026-12-06-SECURITY.md),
-[LICENCE](REVIEW-2026-12-06-LICENCE.md), [TESTS](REVIEW-2026-12-06-TESTS.md).
+Version **2.0.0** is finished on `development`, not merged or released. It
+was prepared as 1.0.1; the human renumbered it 2.0.0 on 2026-12-07 (D7) to
+mark the size of the rework. Existing configurations keep working.
 
-**Contesta's final run (2026-12-06): Green and sound.** Unit 71/71 on
+- **2026-12-06 cycle (D2, D3):** review, first test suite, every confirmed
+  bug and PaulBlart's security items fixed; pruning works as documented
+  (upgrade warning first in CHANGELOG.md and the README). Reviews:
+  [CODE](REVIEW-2026-12-06-CODE.md), [SECURITY](REVIEW-2026-12-06-SECURITY.md),
+  [LICENCE](REVIEW-2026-12-06-LICENCE.md), [TESTS](REVIEW-2026-12-06-TESTS.md).
+- **2026-12-07, the human's decisions:** log tag `ozo-znap-and-zhip` (D4);
+  behaviour confirmed: zvols only, own snapshots only, received copies
+  read-only and never mounted (D5); ZZ-2, an unprivileged source user with
+  `zfs allow`, `snapshot_limit` and a forced-command guard that lives in the
+  README (D6; script unchanged, nothing new shipped). PaulBlart reviewed ZZ-2:
+  **fit to release**, no way past the guard; his Z1-Z3 follow-ups are done.
+  Commela did the docs pass.
+
+**Contesta's official run (2026-12-07): Green and sound.** Unit 87/87 on
 AlmaLinux 10, Debian 13 and a clean non-root `debian:13` container; ZFS
-integration 6/6 in both directions between the lab VMs (including a restore
-with checksum comparison); package test 33/33 (1.0.0 → 1.0.1 upgrade) on
-AlmaLinux 10. Commands: README "Testing" and KNOWLEDGE.md.
-
-**2026-12-07 (the human's decisions):** log tag renamed to `ozo-znap-and-zhip` (D4).
-Unit suites rerun on AlmaLinux 10 and Debian 13 (all pass; the new tests
-fail on the previous code); journal-reading integration tests rerun on the
-lab. Contesta audited and reran them: **Green and sound**.
+integration 11/11 in both directions (Alma target and Debian source, and
+the reverse with SELinux enforcing); package test 33/33 (1.0.0 to the new
+build). Guard mutation checks: 11 of 12 killed (the survivor, `eval` in
+place of `"$@"`, is harmless while the character filter holds). After the
+renumbering the consultant reran the package test (33/33) and Linny the
+units (87/87, both VMs); the build test now reads the version from the
+spec. Commands: README "Testing" and KNOWLEDGE.md.
 
 ## Blocker
 
-None. Release waits on the human (step 3).
+None. Release waits on the human (step 1).
 
 ## Next steps
 
-1. **Linny, small test follow-ups from Contesta's final run** (none blocks a
-   release): `tests/package/install-upgrade-remove.sh:134` "no pool or
-   dataset was touched" can't fail (the pool never exists): rename or drop;
-   `:97` prints rpmlint without judging it: allow exactly the expected
-   errors, as ozo-virt-install's package test does. Rerun
-   `bats tests/unit` on the lab after.
-2. **The human:** answer the open questions below and decide on ZZ-2 (a
-   delegated non-root source user with `zfs allow` and a forced command;
-   proposal in the security and code reviews).
-3. **Release:** run `merge-release` (1.0.1). Then copy the spec to
+1. **Release:** run `merge-release` (2.0.0). Then copy the spec to
    `~/Git/Orchestrator/ozo-rpmbuild/SPECS/` and build on both RPMBuild hosts
-   as usual with `bash ozo-rpmbuild.sh` (first run of the rewritten script
-   on the real hosts and its signing path: watch it). Copy CHANGELOG's
-   security paragraph into the GitHub release notes (Lawra).
+   with `bash ozo-rpmbuild.sh` (first run of the rewritten script and its
+   signing path on the real hosts: watch it). Copy CHANGELOG's security
+   paragraph into the GitHub release notes (Lawra).
+2. Later, optional: a GitHub security advisory for 1.0.0's weaknesses after
+   the release (Lawra's L-5; ozo-mariadb-backup's draft is a template).
 
 ## Done but unverified
 
 - `ozo-rpmbuild.sh` on the real EL9 and EL10 build hosts, including signing
   (lab builds used `OZO_RPMBUILD_NOSIGN=1`).
 - RPM upgrade on EL9 (no EL9 machine with ZFS; EL10 only).
+- The unprivileged-source setup on EL9 and on ZFS older than 2.2. The
+  README's reserve-dataset advice is standard ZFS, not tested here.
 
 ## Open questions
 
-- Zvols only, or ZFS filesystems too?
-- Prune only this script's own snapshots (`@origin`, `@<host>-YYYYmmdd-HHMMSS`), as implemented?
-- Received datasets read-only and never auto-mounted by default: acceptable?
-- 1.0.1 or 1.1.0? The new environment overrides are treated as test seams;
-  if they count as operator settings, it's a minor bump.
+None.

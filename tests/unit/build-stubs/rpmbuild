@@ -11,6 +11,8 @@ while [[ $# -gt 1 ]]; do
     esac
 done
 if [[ "${MODE}" == "-bb" ]]; then
+    # The last argument is the spec; name the RPM after its Version, as rpmbuild does
+    VERSION="$(sed -n 's/^Version:[[:space:]]*//p' "${1:?}")"
     mkdir -p "${TOPDIR:?}/RPMS/noarch"
-    : > "${TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-1.0.1-1.el${FAKE_RHEL-9}.noarch.rpm"
+    : > "${TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-${VERSION:?}-1.el${FAKE_RHEL-9}.noarch.rpm"
 fi

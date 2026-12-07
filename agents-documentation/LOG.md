@@ -2,6 +2,14 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-07, later (the human's answers to the open questions; consultant's handoff)
+
+Agents: the consultant (coordination, commits, package reruns), Linny (ZZ-2, test fixes), PaulBlart (ZZ-2 review), Commela (docs pass, 2.0.0 renumbering), Contesta (audit and official run).
+
+- Done: the human's decisions D4-D7 (log tag; zvols only, own snapshots, read-only copies confirmed; ZZ-2 unprivileged source user with a README guard; 2.0.0).
+- PaulBlart: ZZ-2 fit to release, Z1-Z3 fixed. Contesta: Green and sound (unit 87, integration 11/11 both ways, package 33/33); package rerun after the renumbering 33/33.
+- Nothing merged or released; open questions for the human are in STATUS.md.
+
 ## 2026-12-07 (the human's cross-repo decisions)
 
 Agents: the consultant (changes, commits), Contesta (audit and official run).

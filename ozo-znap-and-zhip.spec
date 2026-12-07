@@ -1,5 +1,5 @@
 Name:      ozo-znap-and-zhip
-Version:   1.0.1
+Version:   2.0.0
 Release:   1%{?dist}
 Summary:   Pull ZFS snapshots from remote hosts with zfs send and receive over SSH
 BuildArch: noarch
@@ -45,7 +45,7 @@ install -D -m 0700 %{name}.sh %{buildroot}%{_sbindir}/%{name}.sh
 %attr(0700,root,root) %{_sbindir}/%{name}.sh
 
 %changelog
-* Sun Dec 06 2026 One Zero One RPM Manager <repositories@onezeroone.dev> - 1.0.1-1
+* Mon Dec 07 2026 One Zero One RPM Manager <repositories@onezeroone.dev> - 2.0.0-1
 - Fix snapshot retention on the source and the target (see CHANGELOG.md:
   the first run after upgrading prunes the backlog)
 - Report failures in the exit status and the system log
