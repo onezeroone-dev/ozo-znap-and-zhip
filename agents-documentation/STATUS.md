@@ -1,6 +1,6 @@
 # Status: resume here
 
-Last handoff: 2026-12-06
+Last handoff: 2026-12-07
 
 Version **1.0.1** is finished on `development`, not merged or released. The
 2026-12-06 cycle (decisions D2 and D3) did the M2 review, fixed every
@@ -16,6 +16,11 @@ AlmaLinux 10, Debian 13 and a clean non-root `debian:13` container; ZFS
 integration 6/6 in both directions between the lab VMs (including a restore
 with checksum comparison); package test 33/33 (1.0.0 → 1.0.1 upgrade) on
 AlmaLinux 10. Commands: README "Testing" and KNOWLEDGE.md.
+
+**2026-12-07 (the human's decisions):** log tag renamed to `ozo-znap-and-zhip` (D4).
+Unit suites rerun on AlmaLinux 10 and Debian 13 (all pass; the new tests
+fail on the previous code); journal-reading integration tests rerun on the
+lab. Contesta audited and reran them: **Green and sound**.
 
 ## Blocker
 
@@ -49,10 +54,5 @@ None. Release waits on the human (step 3).
 - Zvols only, or ZFS filesystems too?
 - Prune only this script's own snapshots (`@origin`, `@<host>-YYYYmmdd-HHMMSS`), as implemented?
 - Received datasets read-only and never auto-mounted by default: acceptable?
-- A config file not owned by root, or writable by group or others, is now
-  **refused** (ozo-virt-install only warns). Keep refusing? It runs as root
-  from cron, which is why it's stricter.
-- Change the syslog tag? Its space means `journalctl -t` never matched;
-  the README documents `journalctl -g` instead (verified on EL10 and Debian 13).
 - 1.0.1 or 1.1.0? The new environment overrides are treated as test seams;
   if they count as operator settings, it's a minor bump.

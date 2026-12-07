@@ -11,7 +11,7 @@
 
 # CONSTANTS
 # Set the syslog tag for every message this script logs
-OZO_LOG_TAG="OZO Znap and Zhip"
+OZO_LOG_TAG="ozo-znap-and-zhip"
 # Set the variables a job configuration file may set; each is unset before the next file is sourced, so values can't leak between jobs
 OZO_JOB_VARIABLES=(SSHPORT SUSER SHOSTFQDN SZPOOL SZVOL SCOMPRESSION SDEDUP SVOLBLOCKSIZE SSIZE SHISTORY DZPOOL DHISTORY)
 # Set the variables derived from a job configuration while it runs

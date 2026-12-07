@@ -54,8 +54,8 @@ load integration_helper
     START="$(date +%s)"
     run "${SCRIPT}"
     assert_failure 1
-    # (journald files the messages under "logger", not the tag, because the tag has spaces)
-    run journalctl -p err --since "@${START}" --no-pager -o cat
+    # The tag has no spaces, so journalctl -t finds the messages
+    run journalctl -t ozo-znap-and-zhip -p err --since "@${START}" --no-pager -o cat
     assert_output --partial "Unable to destroy ${KEPT[0]} on the target"
     zfs destroy "${TGTPOOL}/restore-oldest"
     sleep 1
@@ -143,7 +143,7 @@ load integration_helper
     START="$(date +%s)"
     run "${SCRIPT}"
     assert_failure 1
-    run journalctl -p err --since "@${START}" --no-pager -o cat
+    run journalctl -t ozo-znap-and-zhip -p err --since "@${START}" --no-pager -o cat
     assert_output --partial "have no snapshot in common"
     # The README's repair: rename the target's copy, and the next run ships a new full @origin
     zfs rename "${TGTPOOL}/${SRCHOST}/vol" "${TGTPOOL}/${SRCHOST}/vol-oldchain"

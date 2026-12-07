@@ -53,6 +53,7 @@ install -D -m 0700 %{name}.sh %{buildroot}%{_sbindir}/%{name}.sh
   source's mountpoint, canmount and share properties, and sets readonly=on
 - Security: refuse configuration files not owned by root or writable by others
 - Validate configuration files, add a run lock
+- System log tag is now ozo-znap-and-zhip (journalctl -t finds it)
 - Declare dependencies, own the configuration directory, ship the licence
 
 * Mon Mar 06 2023 One Zero One RPM Manager <repositories@onezeroone.dev> - 1.0.0-1

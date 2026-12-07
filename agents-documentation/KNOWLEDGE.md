@@ -111,8 +111,9 @@ All of the "Pitfalls and fixes" below were confirmed and fixed in 1.0.1 on
   `zfs recv -ev DZPOOL/SHOSTFQDN`. **Verified**: lines 196–251.
 - With `recv -e`, the received dataset is `DZPOOL/<SHOSTFQDN>/<SZVOL>` (last
   element of the sent name appended). **Inferred** from zfs-receive(8); confirm.
-- Logging: `logger -p local0.<level> -t "OZO Znap and Zhip"`, so messages land
-  in the journal and `/var/log/messages`. **Verified**: line 27.
+- Logging: `logger -p local0.<level> -t ozo-znap-and-zhip` (D4, 2026-12-07;
+  1.0.0 used `OZO Znap and Zhip`), so messages land in the journal and
+  `/var/log/messages`; `journalctl -t ozo-znap-and-zhip` finds them.
 - RPM: `Requires: bash` only; installs the script 0700 to `/usr/sbin`, cron
   file as `%config(noreplace)`, example config 0644; doesn't own
   `/etc/ozo-znap-and-zhip.conf.d`. `License: GPL` while LICENSE is GPL v2.
@@ -170,10 +171,10 @@ Found by reading; none reproduced yet. Each is confirmed or rejected in M2.
 - 1.0.0 used the newest source snapshot as the incremental base: one failed
   ship, or anyone's manual snapshot, broke every later run. 1.0.1 matches GUIDs.
   **Verified** (unit tests on 1.0.0).
-- Logger tag with spaces: journald records `SYSLOG_IDENTIFIER=logger`, so
-  `journalctl -t "OZO Znap and Zhip"` finds nothing; search the message text
-  (`journalctl -o cat | grep 'OZO Znap and Zhip'`) or by priority. **Verified**
-  EL10. Not changed (operators may grep for it).
+- 1.0.0's tag had spaces, so journald recorded `SYSLOG_IDENTIFIER=logger`
+  and `journalctl -t` found nothing. **Verified** EL10. Renamed in D4; the
+  unit test "every message is logged with the tag ozo-znap-and-zhip" fails
+  on the old tag.
 - `logger` and `flock` come from `util-linux-core` on EL10; the spec requires
   them by path. `/etc/cron.d` belongs to `cronie`. EL10 `%{dist}` is `.el10`.
   **Verified**.

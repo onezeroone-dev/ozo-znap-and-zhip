@@ -125,11 +125,13 @@ The script takes no arguments; cron runs it as described in [Configure cron](#co
 
 The exit status is 0 when every job succeeds and 1 when any job fails, when another run holds the lock, or when the script isn't run as `root`.
 
-Messages go to the system log with facility `local0` and the tag `OZO Znap and Zhip`, along with the output of `zfs` and `ssh`. Because the tag contains spaces, `journalctl -t` doesn't find these messages; search the message text instead:
+Messages go to the system log with facility `local0` and the tag `ozo-znap-and-zhip`, along with the output of `zfs` and `ssh`. Find them with `journalctl -t`:
 
 ```bash
-journalctl -g "OZO Znap and Zhip" --since today
+journalctl -t ozo-znap-and-zhip --since today
 ```
+
+Version 1.0.0 used the tag `OZO Znap and Zhip`, which `journalctl -t` can't find because of the spaces; if your monitoring searches for it, change it to `ozo-znap-and-zhip`.
 
 ## Restore
 The received copy of each zvol on the target is read-only and isn't mounted, so restore from one of its snapshots. List them with:
@@ -185,7 +187,7 @@ A backup that fails silently is found only when you need it, so watch these:
 * **Failed runs.** Look for errors from the last day:
 
     ```bash
-    journalctl -g "OZO Znap and Zhip" -p err --since yesterday
+    journalctl -t ozo-znap-and-zhip -p err --since yesterday
     ```
 
     A run that failed logs `Finished with errors.` Your monitoring system can alert on that line, or on the exit status if it runs the script itself.

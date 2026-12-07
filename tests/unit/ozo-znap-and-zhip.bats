@@ -42,6 +42,15 @@ load test_helper
     grep -qF 'zfs send -p -i srcpool/vol@src.example.com-20261101-000003 srcpool/vol@src.example.com-20261206-100001' "${STUB_LOG}"
 }
 
+@test "every message is logged with the tag ozo-znap-and-zhip, which journalctl -t can find (1.0.0 tag had spaces)" {
+    write_config job.conf
+    run "${SCRIPT}"
+    assert_success
+    [[ -s "${LOGGER_LOG}.tags" ]]
+    run sort -u "${LOGGER_LOG}.tags"
+    assert_output "ozo-znap-and-zhip"
+}
+
 @test "a successful run exits 0 and logs the start and the success" {
     write_config job.conf
     run "${SCRIPT}"

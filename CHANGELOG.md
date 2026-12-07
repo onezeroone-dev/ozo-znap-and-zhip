@@ -48,6 +48,10 @@ Fixes:
 - Settings no longer carry over from one configuration file to the next, and a
   configuration without `SSHPORT` uses port 22.
 - A lock stops two runs from overlapping; the second exits 1.
+- **Behaviour change:** the system log tag is now `ozo-znap-and-zhip`, so
+  `journalctl -t ozo-znap-and-zhip` finds the messages. The old tag,
+  `OZO Znap and Zhip`, contained spaces, which `journalctl -t` can't match;
+  change any monitoring that searches for it.
 
 Security hardening (see the 2026-12-06 security review):
 

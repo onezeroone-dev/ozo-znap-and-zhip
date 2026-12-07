@@ -1,12 +1,13 @@
 #!/bin/bash
 # Fake logger for the unit tests: appends "priority|message" lines to
-# LOGGER_LOG, reading messages from standard input when none is given.
+# LOGGER_LOG, reading messages from standard input when none is given, and
+# appends each -t tag to LOGGER_LOG.tags.
 set -u
 PRIORITY="user.notice"
 while [[ $# -gt 0 ]]; do
     case "$1" in
     -p) PRIORITY="$2"; shift 2 ;;
-    -t) shift 2 ;;
+    -t) printf '%s\n' "$2" >> "${LOGGER_LOG:?}.tags"; shift 2 ;;
     -s|-i) shift ;;
     --) shift; break ;;
     *) break ;;
