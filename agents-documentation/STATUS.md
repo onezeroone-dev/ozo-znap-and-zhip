@@ -35,9 +35,7 @@ None. The RPM build waits on the human (step 1).
 
 ## Next steps
 
-0. **2.0.1 released 2026-12-07** ([v2.0.1](https://github.com/onezeroone-dev/ozo-znap-and-zhip/releases/tag/v2.0.1), PR #3). Next, the human
-   pulls `main` on both RPMBuild VMs, runs `./ozo-rpmbuild.sh`, and
-   publishes; the human also refreshes `ozo-rpmbuild/SPECS/ozo-znap-and-zhip.spec`.
+0. **2.0.1 released 2026-12-07** ([v2.0.1](https://github.com/onezeroone-dev/ozo-znap-and-zhip/releases/tag/v2.0.1), PR #3). Built and published by the human on 2026-12-07; the 2.0.0 RPMs were removed from the public server as superseded. The human builds by pulling `main` and running `./ozo-rpmbuild.sh`.
    **2.0.1 (2026-12-07, D8):** the published 2.0.0 RPM had 0775
    `/usr/share/doc/ozo-znap-and-zhip` and `/usr/share/licenses/ozo-znap-and-zhip`, caused by the build
    hosts' deliberate default ACL on `/srv/rpmbuild`. Fixed with
@@ -47,6 +45,13 @@ None. The RPM build waits on the human (step 1).
    and sound**: unit 91/91 on ozo-lab-alma10 and ozo-lab-debian13,
    package test 37/37 on EL10 (needs ZFS on the host, so EL10 only); the tests fail on 2.0.0 and on 2.0.1 without `%defattr`;
    the built-RPM lint stops the build before signing.
+0b. **Next pass (the human, 2026-12-07; not urgent):** the RPM build warns
+   that `GPL-2.0-only` is not a valid licence. **Hypothesis**, not checked:
+   it's EL9's rpmlint 1.x, whose licence list predates SPDX identifiers
+   (EL10's rpmlint 2.x and Fedora use SPDX). Find which host warns and the
+   exact message, then either filter it in `ozo-znap-and-zhip.rpmlintrc` for 1.x only or
+   use the identifier each release expects; keep the licence itself
+   GPL-2.0-only. Linny, with Lawra on the wording.
 1. **Done 2026-12-07:** the human built the 2.0.0 RPMs on both RPMBuild VMs (pull `main`, `./ozo-rpmbuild.sh`; not from a release tarball) and published them.
 2. Later, optional: a GitHub security advisory for 1.0.0's weaknesses after
    the release (Lawra's L-5; ozo-mariadb-backup's draft is a template).
