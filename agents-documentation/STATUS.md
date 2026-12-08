@@ -2,7 +2,7 @@
 
 Last handoff: 2026-12-07
 
-Version **2.0.0** is finished on `development`, not merged or released. It
+Version **2.0.0** was released on 2026-12-07 ([v2.0.0](https://github.com/onezeroone-dev/ozo-znap-and-zhip/releases/tag/v2.0.0); PR #2, 966b4c8). It
 was prepared as 1.0.1; the human renumbered it 2.0.0 on 2026-12-07 (D7) to
 mark the size of the rework. Existing configurations keep working.
 
@@ -31,15 +31,14 @@ spec. Commands: README "Testing" and KNOWLEDGE.md.
 
 ## Blocker
 
-None. Release waits on the human (step 1).
+None. The RPM build waits on the human (step 1).
 
 ## Next steps
 
-1. **Release:** run `merge-release` (2.0.0). Then copy the spec to
-   `~/Git/Orchestrator/ozo-rpmbuild/SPECS/` and build on both RPMBuild hosts
-   with `bash ozo-rpmbuild.sh` (first run of the rewritten script and its
-   signing path on the real hosts: watch it). Copy CHANGELOG's security
-   paragraph into the GitHub release notes (Lawra).
+1. **Build the RPMs:** download and extract the v2.0.0 release tarball on
+   each RPMBuild host (EL9 and EL10) and run `bash ozo-rpmbuild.sh` (first real
+   run of the rewritten script and its signing path: watch the first one).
+   Copy the spec to `~/Git/Orchestrator/ozo-rpmbuild/SPECS/`.
 2. Later, optional: a GitHub security advisory for 1.0.0's weaknesses after
    the release (Lawra's L-5; ozo-mariadb-backup's draft is a template).
 
