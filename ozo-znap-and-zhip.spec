@@ -1,5 +1,5 @@
 Name:      ozo-znap-and-zhip
-Version:   2.0.0
+Version:   2.0.1
 Release:   1%{?dist}
 Summary:   Pull ZFS snapshots from remote hosts with zfs send and receive over SSH
 BuildArch: noarch
@@ -37,6 +37,8 @@ install -m 0644 %{name}-host.conf.example %{buildroot}%{_sysconfdir}/%{name}.con
 install -D -m 0700 %{name}.sh %{buildroot}%{_sbindir}/%{name}.sh
 
 %files
+# Set default attributes so the doc and licence directories are 0755; a default ACL on the build tree would otherwise make them 0775
+%defattr(-,root,root,0755)
 %license LICENSE
 %doc README.md CHANGELOG.md
 %config(noreplace) %attr(0644,root,root) %{_sysconfdir}/cron.d/%{name}
@@ -45,6 +47,10 @@ install -D -m 0700 %{name}.sh %{buildroot}%{_sbindir}/%{name}.sh
 %attr(0700,root,root) %{_sbindir}/%{name}.sh
 
 %changelog
+* Mon Dec 07 2026 One Zero One RPM Manager <repositories@onezeroone.dev> - 2.0.1-1
+- Package: set the documentation and licence directories to mode 0755, even
+  when the build tree has a default ACL (rpmlint non-standard-dir-perm).
+
 * Mon Dec 07 2026 One Zero One RPM Manager <repositories@onezeroone.dev> - 2.0.0-1
 - Fix snapshot retention on the source and the target (see CHANGELOG.md:
   the first run after upgrading prunes the backlog)

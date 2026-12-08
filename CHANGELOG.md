@@ -1,5 +1,13 @@
 # OZO Znap and Zhip Change Log
 
+## 2.0.1 (2026-12-07)
+
+Package only: the documentation and licence directories
+(`/usr/share/doc/ozo-znap-and-zhip`, `/usr/share/licenses/ozo-znap-and-zhip`)
+are now always mode 0755. A 2.0.0 RPM built where the build tree had a default
+ACL (access control list) gave them mode 0775 instead. The script's behaviour
+and its configuration are unchanged.
+
 ## 2.0.0 (2026-12-07)
 
 Version 2.0.0 marks a large reworking of the script and its package rather

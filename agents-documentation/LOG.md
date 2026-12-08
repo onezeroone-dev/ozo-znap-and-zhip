@@ -2,6 +2,20 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-07 (2.0.1: doc-directory modes)
+
+Agents: the consultant (coordination, handoff), Linny (fix, built-RPM lint, regression test), Commela (wording), Contesta (official run and audit).
+
+- The published 2.0.0 RPM had 0775 doc and licence directories (default ACL on the build hosts' `/srv/rpmbuild`); rpmlint missed it because only the spec was linted. Fixed as ozo-rdiff-backup 2.0.1 did (D8); version 2.0.1.
+- Contesta: Green and sound (unit 91/91; package test 37/37 on EL10 (needs ZFS on the host, so EL10 only)).
+
+## 2026-12-07 (release 2.0.0)
+
+Agents: the consultant (merge-release).
+
+- Squash-merged PR #2 into `main` (966b4c8) and released [v2.0.0](https://github.com/onezeroone-dev/ozo-znap-and-zhip/releases/tag/v2.0.0), approved by the human. `development` rebuilt from the new `main`.
+- Next: build the RPMs on both RPMBuild hosts (STATUS).
+
 ## 2026-12-07, later (the human's answers to the open questions; consultant's handoff)
 
 Agents: the consultant (coordination, commits, package reruns), Linny (ZZ-2, test fixes), PaulBlart (ZZ-2 review), Commela (docs pass, 2.0.0 renumbering), Contesta (audit and official run).

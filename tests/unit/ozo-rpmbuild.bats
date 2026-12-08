@@ -22,7 +22,7 @@ setup() {
     # An extracted release tarball: the repo's files, and no .git
     TREE="${T}/ozo-znap-and-zhip-${VERSION}"
     mkdir -p "${TREE}"
-    cp "${ROOT}"/{ozo-rpmbuild.sh,ozo-znap-and-zhip,ozo-znap-and-zhip.sh,ozo-znap-and-zhip.spec,ozo-znap-and-zhip-host.conf.example,LICENSE,README.md,CHANGELOG.md} "${TREE}/"
+    cp "${ROOT}"/{ozo-rpmbuild.sh,ozo-znap-and-zhip,ozo-znap-and-zhip.sh,ozo-znap-and-zhip.spec,ozo-znap-and-zhip.rpmlintrc,ozo-znap-and-zhip-host.conf.example,LICENSE,README.md,CHANGELOG.md} "${TREE}/"
     cd "${TREE}" || return 1
 }
 
@@ -81,6 +81,38 @@ setup() {
     FAKE_RPMLINT_STATUS=64 run bash ozo-rpmbuild.sh
     assert_failure
     run grep -c '^rpmbuild\|addsign' "${STUB_LOG}"
+    assert_output "0"
+}
+
+@test "lints the built RPM with the rpmlintrc filters, then signs it" {
+    run bash ozo-rpmbuild.sh
+    assert_success
+    local rpm="${OZO_RPMBUILD_TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-${VERSION}-1.el9.noarch.rpm"
+    run grep -v -e '^rpmlint --help' -e '^rpm -E' "${STUB_LOG}"
+    assert_line --index 0 "rpmlint ${OZO_RPMBUILD_TOPDIR}/SPECS/ozo-znap-and-zhip.spec"
+    assert_line --index 3 "rpmlint --file ozo-znap-and-zhip.rpmlintrc ${rpm}"
+    assert_line --index 4 "rpm --addsign ${rpm}"
+}
+
+@test "rpmlint 2.x is told not to report filters it doesn't use" {
+    FAKE_RPMLINT_V2=1 run bash ozo-rpmbuild.sh
+    assert_success
+    grep -qxF "rpmlint --file ozo-znap-and-zhip.rpmlintrc --ignore-unused-rpmlintrc ${OZO_RPMBUILD_TOPDIR}/RPMS/noarch/ozo-znap-and-zhip-${VERSION}-1.el9.noarch.rpm" "${STUB_LOG}"
+}
+
+@test "an rpmlint error on the built RPM stops the build before signing" {
+    FAKE_RPMLINT_RPM_STATUS=64 run bash ozo-rpmbuild.sh
+    assert_failure
+    run grep -c -- '--addsign' "${STUB_LOG}"
+    assert_output "0"
+}
+
+@test "a missing rpmlintrc is reported and nothing is built" {
+    rm "${TREE}/ozo-znap-and-zhip.rpmlintrc"
+    run bash ozo-rpmbuild.sh
+    assert_failure
+    assert_output --partial "Missing ozo-znap-and-zhip.rpmlintrc"
+    run grep -c '^rpmbuild' "${STUB_LOG}"
     assert_output "0"
 }
 

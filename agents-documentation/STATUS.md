@@ -2,7 +2,7 @@
 
 Last handoff: 2026-12-07
 
-Version **2.0.0** is finished on `development`, not merged or released. It
+Version **2.0.0** was released on 2026-12-07 ([v2.0.0](https://github.com/onezeroone-dev/ozo-znap-and-zhip/releases/tag/v2.0.0); PR #2, 966b4c8). It
 was prepared as 1.0.1; the human renumbered it 2.0.0 on 2026-12-07 (D7) to
 mark the size of the rework. Existing configurations keep working.
 
@@ -31,15 +31,24 @@ spec. Commands: README "Testing" and KNOWLEDGE.md.
 
 ## Blocker
 
-None. Release waits on the human (step 1).
+None. The RPM build waits on the human (step 1).
 
 ## Next steps
 
-1. **Release:** run `merge-release` (2.0.0). Then copy the spec to
-   `~/Git/Orchestrator/ozo-rpmbuild/SPECS/` and build on both RPMBuild hosts
-   with `bash ozo-rpmbuild.sh` (first run of the rewritten script and its
-   signing path on the real hosts: watch it). Copy CHANGELOG's security
-   paragraph into the GitHub release notes (Lawra).
+0. **Release 2.0.1** with `merge-release` (the human approved the fix and
+   the version on 2026-12-07; drafts go to the human first). Then the human
+   pulls `main` on both RPMBuild VMs, runs `./ozo-rpmbuild.sh`, and
+   publishes; the human also refreshes `ozo-rpmbuild/SPECS/ozo-znap-and-zhip.spec`.
+   **2.0.1 (2026-12-07, D8):** the published 2.0.0 RPM had 0775
+   `/usr/share/doc/ozo-znap-and-zhip` and `/usr/share/licenses/ozo-znap-and-zhip`, caused by the build
+   hosts' deliberate default ACL on `/srv/rpmbuild`. Fixed with
+   `%defattr(-,root,root,0755)`; `ozo-rpmbuild.sh` now also lints the built
+   RPM (filters in `ozo-znap-and-zhip.rpmlintrc`, each deliberate); the package test
+   applies a default ACL as a regression test. **Contesta 2026-12-07: Green
+   and sound**: unit 91/91 on ozo-lab-alma10 and ozo-lab-debian13,
+   package test 37/37 on EL10 (needs ZFS on the host, so EL10 only); the tests fail on 2.0.0 and on 2.0.1 without `%defattr`;
+   the built-RPM lint stops the build before signing.
+1. **Done 2026-12-07:** the human built the 2.0.0 RPMs on both RPMBuild VMs (pull `main`, `./ozo-rpmbuild.sh`; not from a release tarball) and published them.
 2. Later, optional: a GitHub security advisory for 1.0.0's weaknesses after
    the release (Lawra's L-5; ozo-mariadb-backup's draft is a template).
 
