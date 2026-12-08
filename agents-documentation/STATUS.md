@@ -35,13 +35,17 @@ None. The RPM build waits on the human (step 1).
 
 ## Next steps
 
-0. **Hardening, when next touched (not a blocker):** this spec has
-   `%doc`/`%license` but no `%defattr(-,root,root,0755)`. ozo-rdiff-backup
-   2.0.0 failed rpmlint `non-standard-dir-perm` for that reason on
-   2026-12-07; this package's 2.0.0 build **passed** rpmlint that day (the
-   human), so it isn't blocking. Add the line as ozo-rdiff-backup D9 did, so
-   the package never depends on the build host's ACLs. The human builds by
-   pulling `main` and running `./ozo-rpmbuild.sh`.
+0. **Packaging defect in the published 2.0.0 RPM (found 2026-12-07):**
+   `/usr/share/doc/ozo-znap-and-zhip` and `/usr/share/licenses/ozo-znap-and-zhip` are packaged
+   0775 (`rpm -qlvp` on the published EL10 RPM). Cause: the build host's
+   deliberate default ACL on `/srv/rpmbuild`, and the spec has no
+   `%defattr`. rpmlint didn't catch it because `ozo-rpmbuild.sh` lints only
+   the spec, not the built RPM. Fix as ozo-rdiff-backup 2.0.1 (D9): add
+   `%defattr(-,root,root,0755)` as the first line of `%files` (the team
+   standard, `claude/knowledge/linux-pitfalls.md`), lint the built RPM too,
+   add the default-ACL regression test, release 2.0.1. Awaiting the human's
+   go-ahead. The human builds by pulling `main` and running
+   `./ozo-rpmbuild.sh`.
 
 1. **Build the RPMs:** download and extract the v2.0.0 release tarball on
    each RPMBuild host (EL9 and EL10) and run `bash ozo-rpmbuild.sh` (first real
