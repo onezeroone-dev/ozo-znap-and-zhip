@@ -1,0 +1,4 @@
+#!/bin/bash
+# Fake rpmlint for the build-script tests: exits FAKE_RPMLINT_STATUS (default 0).
+printf 'rpmlint %s\n' "$*" >> "${STUB_LOG:?}"
+exit "${FAKE_RPMLINT_STATUS:-0}"

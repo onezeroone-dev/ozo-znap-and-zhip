@@ -1,0 +1,56 @@
+# Status: resume here
+
+Last handoff: 2026-12-07
+
+Version **2.0.0** is finished on `development`, not merged or released. It
+was prepared as 1.0.1; the human renumbered it 2.0.0 on 2026-12-07 (D7) to
+mark the size of the rework. Existing configurations keep working.
+
+- **2026-12-06 cycle (D2, D3):** review, first test suite, every confirmed
+  bug and PaulBlart's security items fixed; pruning works as documented
+  (upgrade warning first in CHANGELOG.md and the README). Reviews:
+  [CODE](REVIEW-2026-12-06-CODE.md), [SECURITY](REVIEW-2026-12-06-SECURITY.md),
+  [LICENCE](REVIEW-2026-12-06-LICENCE.md), [TESTS](REVIEW-2026-12-06-TESTS.md).
+- **2026-12-07, the human's decisions:** log tag `ozo-znap-and-zhip` (D4);
+  behaviour confirmed: zvols only, own snapshots only, received copies
+  read-only and never mounted (D5); ZZ-2, an unprivileged source user with
+  `zfs allow`, `snapshot_limit` and a forced-command guard that lives in the
+  README (D6; script unchanged, nothing new shipped). PaulBlart reviewed ZZ-2:
+  **fit to release**, no way past the guard; his Z1-Z3 follow-ups are done.
+  Commela did the docs pass.
+
+**Contesta's official run (2026-12-07): Green and sound.** Unit 87/87 on
+AlmaLinux 10, Debian 13 and a clean non-root `debian:13` container; ZFS
+integration 11/11 in both directions (Alma target and Debian source, and
+the reverse with SELinux enforcing); package test 33/33 (1.0.0 to the new
+build). Guard mutation checks: 11 of 12 killed (the survivor, `eval` in
+place of `"$@"`, is harmless while the character filter holds). After the
+renumbering the consultant reran the package test (33/33) and Linny the
+units (87/87, both VMs); the build test now reads the version from the
+spec. Commands: README "Testing" and KNOWLEDGE.md.
+
+## Blocker
+
+None. Release waits on the human (step 1).
+
+## Next steps
+
+1. **Release:** run `merge-release` (2.0.0). Then copy the spec to
+   `~/Git/Orchestrator/ozo-rpmbuild/SPECS/` and build on both RPMBuild hosts
+   with `bash ozo-rpmbuild.sh` (first run of the rewritten script and its
+   signing path on the real hosts: watch it). Copy CHANGELOG's security
+   paragraph into the GitHub release notes (Lawra).
+2. Later, optional: a GitHub security advisory for 1.0.0's weaknesses after
+   the release (Lawra's L-5; ozo-mariadb-backup's draft is a template).
+
+## Done but unverified
+
+- `ozo-rpmbuild.sh` on the real EL9 and EL10 build hosts, including signing
+  (lab builds used `OZO_RPMBUILD_NOSIGN=1`).
+- RPM upgrade on EL9 (no EL9 machine with ZFS; EL10 only).
+- The unprivileged-source setup on EL9 and on ZFS older than 2.2. The
+  README's reserve-dataset advice is standard ZFS, not tested here.
+
+## Open questions
+
+None.
