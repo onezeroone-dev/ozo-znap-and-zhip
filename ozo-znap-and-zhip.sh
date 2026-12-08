@@ -1,6 +1,6 @@
 #!/bin/bash
 # Script Name: ozo-znap-and-zhip.sh
-# Version    : 2.0.0
+# Version    : 2.0.1
 # Description: This script automates the use of zfs send|receive to take and ship snapshots of ZFS file systems over SSH and performs snapshot maintenance. It also provides a means of creating ZFS filesystems on source systems and performing an origin (initial) snapshot that serves as the basis for all future incremental snapshots.
 # Usage      : /usr/sbin/ozo-znap-and-zhip.sh
 # Author     : Andy Lievertz <alievertz@onezeroone.dev>

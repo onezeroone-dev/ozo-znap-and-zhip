@@ -13,7 +13,9 @@ All of the "Pitfalls and fixes" below were confirmed and fixed in 2.0.0 (then nu
 
 - **Tests (2026-12-06).** Unit tests, no ZFS or network, any user:
   `bats tests/unit` (needs `bats`, `bats-support`, `bats-assert`,
-  `shellcheck`; includes shellcheck as a test and the `ozo-rpmbuild.sh` tests).
+  `shellcheck`; includes shellcheck as a test and the `ozo-rpmbuild.sh` tests;
+  91 tests since 2.0.1, which added 4 `ozo-rpmbuild.bats` tests for the
+  built-RPM lint; **Verified** 91/91 on ozo-lab-alma10, 2026-12-07).
   Integration tests, real ZFS, run only when asked, as root on a disposable
   target that can SSH as root to a disposable source:
   `OZO_ZZ_INTEGRATION=1 OZO_ZZ_SOURCE_HOST=<source> bats tests/integration`.
@@ -23,9 +25,20 @@ All of the "Pitfalls and fixes" below were confirmed and fixed in 2.0.0 (then nu
   created and destroyed per test). WSL Debian has no bats or shellcheck.
   With `OZO_ZZ_INTEGRATION=1` set, a missing precondition (not root, a pool
   name taken) **fails** the tests; only without it do they skip.
-  Package test (RPM lifecycle; needs root, EL and the `zfs` package, so it
-  runs on the Alma VM itself, not in a container; it refuses to start if the
-  package or any of its files is already there):
+  Package test (RPM lifecycle; needs root, EL, the `zfs` package and
+  `setfacl` from `acl`, so it runs on the Alma VM itself, not in a container;
+  it refuses to start if the package or any of its files is already there).
+  Since 2.0.1 it builds the new RPM in a tree with a group-writable default
+  ACL (`setfacl -d -m u::rwx,g::rwx,o::rx`), like the build hosts'
+  `/srv/rpmbuild`, and checks the doc and licence directories are
+  755:root:root after the upgrade and the fresh install: the regression test
+  for 2.0.0's 0775 directories (see `claude/knowledge/linux-pitfalls.md`).
+  **Verified** by Linny on ozo-lab-alma10, 2026-12-07: 37/37 on 2.0.1; the
+  2.0.0 tree (HEAD spec and build script, new test) fails 5 checks (rpmlint
+  plus the 4 mode checks, rc=1); this tree with the 2.0.0 spec stops at
+  `ozo-rpmbuild.sh`'s rpmlint (`non-standard-dir-perm ... 775`, rc=1).
+  EL10 only (the VM); an EL9 container build with the ACL also gave 0755
+  directories and passed rpmlint 1.11. Commands:
   `git -c core.autocrlf=false archive --prefix=ozotest-zz-v1.0.0/ v1.0.0 | ssh ozo-lab-alma10 'tar -C /var/tmp -xf -'`,
   then on the VM `cd /root/work/ozo-znap-and-zhip && OZO_ZZ_PACKAGE_TEST=1 bash tests/package/install-upgrade-remove.sh /var/tmp/ozotest-zz-v1.0.0`.
   Without `core.autocrlf=false`, `git archive` on this workstation writes
@@ -54,8 +67,12 @@ All of the "Pitfalls and fixes" below were confirmed and fixed in 2.0.0 (then nu
   at 750 (all deliberate), and `spelling-error` for "zfs" in the Summary and
   `%description` (reported only when a hunspell dictionary is installed).
   Any other `E:` fails the test. Warning `no-manual-page-for-binary` is printed
-  only. The old "no pool or dataset was touched" check was dropped: the pool
-  never existed, so it couldn't fail (Contesta).
+  only. Since 2.0.1 `ozo-rpmbuild.sh` also lints the built RPM, with the same
+  deliberate errors filtered in `ozo-znap-and-zhip.rpmlintrc` (plus rpmlint
+  1.x's `missing-dependency-to-cron` on EL9), so an unexpected error stops the
+  build before signing. The test's own check stays independent of that file.
+  The old "no pool or dataset was touched" check was dropped: the pool never
+  existed, so it couldn't fail (Contesta).
 - **Source guard (ZZ-2, D6).** The guard lives only in README.md, in the
   code block after `<!-- ozo-znap-and-zhip-guard: ... -->`;
   `tests/extract-guard.sh` prints it (strips the list indentation), and both
@@ -123,6 +140,9 @@ All of the "Pitfalls and fixes" below were confirmed and fixed in 2.0.0 (then nu
   tree, `rpmlint`, `rpmbuild` and a signing key, from the repo root or an
   extracted release tarball. Since 2.0.0 it reads the EL release and dist tag
   from `rpm -E` (1.0.0 hard-coded `OSRELE=10`) and stops at the first failure.
+  Since 2.0.1 it lints the built RPM too (`rpmlint --file
+  ozo-znap-and-zhip.rpmlintrc`, plus `--ignore-unused-rpmlintrc` when rpmlint
+  2.x offers it), and the spec has `%defattr(-,root,root,0755)`.
   **Verified** by the unit tests and lab builds; not run on the real hosts.
 - The spec is duplicated, identically, in `~/Git/Orchestrator/ozo-rpmbuild/SPECS/`.
   Keep both in step. **Verified**: `diff` on 2026-12-04.

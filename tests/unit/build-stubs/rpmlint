@@ -1,4 +1,13 @@
 #!/bin/bash
-# Fake rpmlint for the build-script tests: exits FAKE_RPMLINT_STATUS (default 0).
+# Fake rpmlint for the build-script tests: exits FAKE_RPMLINT_STATUS (default
+# 0), or FAKE_RPMLINT_RPM_STATUS when linting a built .rpm. --help mentions
+# --ignore-unused-rpmlintrc (as rpmlint 2.x does) when FAKE_RPMLINT_V2=1.
 printf 'rpmlint %s\n' "$*" >> "${STUB_LOG:?}"
+if [[ "${1:-}" == "--help" ]]; then
+    [[ "${FAKE_RPMLINT_V2:-0}" == "1" ]] && echo "  --ignore-unused-rpmlintrc"
+    exit 0
+fi
+if [[ "${*: -1}" == *.rpm ]]; then
+    exit "${FAKE_RPMLINT_RPM_STATUS:-${FAKE_RPMLINT_STATUS:-0}}"
+fi
 exit "${FAKE_RPMLINT_STATUS:-0}"

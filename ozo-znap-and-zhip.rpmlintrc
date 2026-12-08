@@ -1,0 +1,17 @@
+# rpmlint filters for ozo-znap-and-zhip, used by ozo-rpmbuild.sh (rpmlint --file, which rpmlint 1.x on EL9 and 2.x on EL10 both accept).
+# Each filter is a deliberate choice, not a silenced mistake.
+
+# The script and the job configuration directory are restricted to root on
+# purpose: the script runs only as root from cron and destroys snapshots, and
+# job files name every source host the target can reach over SSH.
+addFilter("non-standard-executable-perm /usr/sbin/ozo-znap-and-zhip.sh 700")
+addFilter("non-readable /usr/sbin/ozo-znap-and-zhip.sh 700")
+addFilter("non-standard-dir-perm /etc/ozo-znap-and-zhip.conf.d 750")
+
+# "zfs" is the name of the file system and its command, not a misspelling.
+# rpmlint 2.x reports it only when a hunspell dictionary is installed.
+addFilter("spelling-error .*zfs -> ")
+
+# rpmlint 1.x (EL9) wants "Requires: cron", which nothing on EL provides; the
+# spec requires cronie and crontabs instead (what rpmlint 2.x on EL10 asks for).
+addFilter("missing-dependency-to-cron for cron script /etc/cron.d/ozo-znap-and-zhip")

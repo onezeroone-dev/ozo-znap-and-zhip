@@ -35,22 +35,20 @@ None. The RPM build waits on the human (step 1).
 
 ## Next steps
 
-0. **Packaging defect in the published 2.0.0 RPM (found 2026-12-07):**
-   `/usr/share/doc/ozo-znap-and-zhip` and `/usr/share/licenses/ozo-znap-and-zhip` are packaged
-   0775 (`rpm -qlvp` on the published EL10 RPM). Cause: the build host's
-   deliberate default ACL on `/srv/rpmbuild`, and the spec has no
-   `%defattr`. rpmlint didn't catch it because `ozo-rpmbuild.sh` lints only
-   the spec, not the built RPM. Fix as ozo-rdiff-backup 2.0.1 (D9): add
-   `%defattr(-,root,root,0755)` as the first line of `%files` (the team
-   standard, `claude/knowledge/linux-pitfalls.md`), lint the built RPM too,
-   add the default-ACL regression test, release 2.0.1. Awaiting the human's
-   go-ahead. The human builds by pulling `main` and running
-   `./ozo-rpmbuild.sh`.
-
-1. **Build the RPMs:** download and extract the v2.0.0 release tarball on
-   each RPMBuild host (EL9 and EL10) and run `bash ozo-rpmbuild.sh` (first real
-   run of the rewritten script and its signing path: watch the first one).
-   Copy the spec to `~/Git/Orchestrator/ozo-rpmbuild/SPECS/`.
+0. **Release 2.0.1** with `merge-release` (the human approved the fix and
+   the version on 2026-12-07; drafts go to the human first). Then the human
+   pulls `main` on both RPMBuild VMs, runs `./ozo-rpmbuild.sh`, and
+   publishes; the human also refreshes `ozo-rpmbuild/SPECS/ozo-znap-and-zhip.spec`.
+   **2.0.1 (2026-12-07, D8):** the published 2.0.0 RPM had 0775
+   `/usr/share/doc/ozo-znap-and-zhip` and `/usr/share/licenses/ozo-znap-and-zhip`, caused by the build
+   hosts' deliberate default ACL on `/srv/rpmbuild`. Fixed with
+   `%defattr(-,root,root,0755)`; `ozo-rpmbuild.sh` now also lints the built
+   RPM (filters in `ozo-znap-and-zhip.rpmlintrc`, each deliberate); the package test
+   applies a default ACL as a regression test. **Contesta 2026-12-07: Green
+   and sound**: unit 91/91 on ozo-lab-alma10 and ozo-lab-debian13,
+   package test 37/37 on EL10 (needs ZFS on the host, so EL10 only); the tests fail on 2.0.0 and on 2.0.1 without `%defattr`;
+   the built-RPM lint stops the build before signing.
+1. **Done 2026-12-07:** the human built the 2.0.0 RPMs on both RPMBuild VMs (pull `main`, `./ozo-rpmbuild.sh`; not from a release tarball) and published them.
 2. Later, optional: a GitHub security advisory for 1.0.0's weaknesses after
    the release (Lawra's L-5; ozo-mariadb-backup's draft is a template).
 

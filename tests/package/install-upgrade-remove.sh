@@ -5,11 +5,15 @@
 # lost and that modes, ownership and %config are right, run the script once,
 # remove the package, then install fresh, verify and remove cleanly.
 #
-# The package requires zfs, so this runs on a disposable EL machine that has
-# ZFS installed (the OZO Linux Lab AlmaLinux VM), not in a container, and as
-# root. It installs and removes a real package there: never run it on a real
-# machine. It refuses to start if ozo-znap-and-zhip is installed or any of its
-# files are already present.
+# The new package is built in a tree with a group-writable default ACL as a
+# regression test: the ACL overrides rpmbuild's umask 022, so 0775 doc and
+# licence directories like those in 2.0.0 fail rpmlint and the mode checks.
+#
+# The package requires zfs, so this runs as root on a disposable EL machine
+# with ZFS and setfacl (from the acl package) installed, such as the OZO Linux
+# Lab AlmaLinux VM, not in a container. It installs and removes a real package
+# there: never run it on a real machine. It refuses to start if
+# ozo-znap-and-zhip is installed or any of its files are already present.
 #
 # Usage, from the root of this tree on the test machine:
 #   OZO_ZZ_PACKAGE_TEST=1 bash tests/package/install-upgrade-remove.sh <v1.0.0 tree>
@@ -28,6 +32,8 @@ NAME="ozo-znap-and-zhip"
 CONFDIR="/etc/${NAME}.conf.d"
 CRONFILE="/etc/cron.d/${NAME}"
 SCRIPTFILE="/usr/sbin/${NAME}.sh"
+DOCDIR="/usr/share/doc/${NAME}"
+LICENSEDIR="/usr/share/licenses/${NAME}"
 EXAMPLE="${CONFDIR}/${NAME}-host.conf.example"
 LOCKFILE="/run/${NAME}.lock"
 WORKDIR="${OZO_ZZ_PACKAGE_WORKDIR:-/var/tmp/ozotest-zz-pkg}"
@@ -73,7 +79,10 @@ done
 trap cleanup EXIT
 mkdir -p -- "${WORKDIR}"
 
-# Build the new package with the real build script (unsigned, in scratch)
+# Build the new package with the real build script (unsigned, in scratch), in
+# a tree with a group-writable default ACL like the build hosts' /srv/rpmbuild
+mkdir -p -- "${WORKDIR}/newtop"
+setfacl -d -m u::rwx,g::rwx,o::rx -- "${WORKDIR}/newtop" || die "setfacl on the new package's build tree (is the acl package installed?)"
 if OZO_RPMBUILD_TOPDIR="${WORKDIR}/newtop" OZO_RPMBUILD_NOSIGN=1 bash "${HERE}/ozo-rpmbuild.sh" > "${WORKDIR}/build.log" 2>&1; then
     echo "PASS ozo-rpmbuild.sh builds the new package"
 else
@@ -120,6 +129,8 @@ check "script is 0700 root:root" mode_is "${SCRIPTFILE}" 700:root:root
 check "conf.d is 0750 root:root after the upgrade" mode_is "${CONFDIR}" 750:root:root
 check "cron file is 0644 root:root" mode_is "${CRONFILE}" 644:root:root
 check "example is 0644 root:root" mode_is "${EXAMPLE}" 644:root:root
+check "documentation directory is 0755 root:root" mode_is "${DOCDIR}" 755:root:root
+check "licence directory is 0755 root:root" mode_is "${LICENSEDIR}" 755:root:root
 check "conf.d is owned by the package" test "$(rpm -qf "${CONFDIR}")" = "$(rpm -q "${NAME}")"
 check "cron file is %config(noreplace)" is_config_noreplace "${CRONFILE}"
 check "example is %config(noreplace)" is_config_noreplace "${EXAMPLE}"
@@ -150,6 +161,8 @@ rm -f -- "${CRONFILE}.rpmsave" "${LOCKFILE}"
 # --- Fresh install, verify, clean removal ---
 check "fresh install" rpm -i "${NEWRPM}"
 check "fresh conf.d is 0750 root:root" mode_is "${CONFDIR}" 750:root:root
+check "fresh documentation directory is 0755 root:root" mode_is "${DOCDIR}" 755:root:root
+check "fresh licence directory is 0755 root:root" mode_is "${LICENSEDIR}" 755:root:root
 check "fresh rpm -V is clean" rpm -V "${NAME}"
 check "the cron schedule is the shipped 05:00" grep -q '^00 05 ' "${CRONFILE}"
 check "clean removal" rpm -e "${NAME}"
