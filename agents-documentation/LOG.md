@@ -2,6 +2,13 @@
 
 Newest first. Use 3–6 lines per session.
 
+## 2026-12-07 (release 2.0.1)
+
+Agents: the consultant (merge-release).
+
+- Squash-merged PR #3 into `main` (790ef40) and released [v2.0.1](https://github.com/onezeroone-dev/ozo-znap-and-zhip/releases/tag/v2.0.1), approved by the human. `development` rebuilt from the new `main`.
+- Next: the human builds and publishes the RPMs (STATUS step 0).
+
 ## 2026-12-07 (2.0.1: doc-directory modes)
 
 Agents: the consultant (coordination, handoff), Linny (fix, built-RPM lint, regression test), Commela (wording), Contesta (official run and audit).

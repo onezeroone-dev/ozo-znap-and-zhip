@@ -34,7 +34,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending · `[-]` dropped
   2026-12-04. Details: KNOWLEDGE.md and plan section 2.
 - [x] **M6: The human's 2026-12-07 decisions** (done 2026-12-07: log tag D4, behaviour confirmed D5, ZZ-2 unprivileged source D6 with PaulBlart's review, renumbered 2.0.0 D7; Contesta Green and sound)
 - [x] **M7: Release 2.0.0** (done 2026-12-07: [v2.0.0](https://github.com/onezeroone-dev/ozo-znap-and-zhip/releases/tag/v2.0.0); RPMs built and published by the human)
-- [~] **M8: Release 2.0.1** (doc-directory modes, D8; Contesta Green 2026-12-07; `merge-release`, then the human builds and publishes)
+- [x] **M8: Release 2.0.1** (done 2026-12-07: [v2.0.1](https://github.com/onezeroone-dev/ozo-znap-and-zhip/releases/tag/v2.0.1); doc-directory modes, D8; Contesta Green 2026-12-07; `merge-release`, then the human builds and publishes)
 
 ## Plan variants
 

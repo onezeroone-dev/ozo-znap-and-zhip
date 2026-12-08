@@ -35,8 +35,7 @@ None. The RPM build waits on the human (step 1).
 
 ## Next steps
 
-0. **Release 2.0.1** with `merge-release` (the human approved the fix and
-   the version on 2026-12-07; drafts go to the human first). Then the human
+0. **2.0.1 released 2026-12-07** ([v2.0.1](https://github.com/onezeroone-dev/ozo-znap-and-zhip/releases/tag/v2.0.1), PR #3). Next, the human
    pulls `main` on both RPMBuild VMs, runs `./ozo-rpmbuild.sh`, and
    publishes; the human also refreshes `ozo-rpmbuild/SPECS/ozo-znap-and-zhip.spec`.
    **2.0.1 (2026-12-07, D8):** the published 2.0.0 RPM had 0775
