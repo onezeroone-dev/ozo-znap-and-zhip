@@ -35,14 +35,13 @@ None. The RPM build waits on the human (step 1).
 
 ## Next steps
 
-0. **rpmlint will likely stop the RPM build (found 2026-12-07 in
-   ozo-rdiff-backup 2.0.1):** this spec has `%doc`/`%license` but no
-   `%defattr(-,root,root,0755)`, so on a build tree with a default ACL the
-   doc and licence directories come out 0775 and rpmlint errors with
-   `non-standard-dir-perm`. Fix as ozo-rdiff-backup D9 (add `%defattr` at
-   the top of `%files`, patch bump, regression test in the package test),
-   if the human wants it. Also: the human builds by pulling `main` and
-   running `./ozo-rpmbuild.sh`, not from a release tarball.
+0. **Hardening, when next touched (not a blocker):** this spec has
+   `%doc`/`%license` but no `%defattr(-,root,root,0755)`. ozo-rdiff-backup
+   2.0.0 failed rpmlint `non-standard-dir-perm` for that reason on
+   2026-12-07; this package's 2.0.0 build **passed** rpmlint that day (the
+   human), so it isn't blocking. Add the line as ozo-rdiff-backup D9 did, so
+   the package never depends on the build host's ACLs. The human builds by
+   pulling `main` and running `./ozo-rpmbuild.sh`.
 
 1. **Build the RPMs:** download and extract the v2.0.0 release tarball on
    each RPMBuild host (EL9 and EL10) and run `bash ozo-rpmbuild.sh` (first real
